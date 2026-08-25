@@ -2084,3 +2084,154 @@ html[data-platform="linux"] ::-webkit-scrollbar-thumb:hover { background-color: 
   font-family: var(--mono); font-size: var(--fs-mono); line-height: 1.5;
   color: var(--muted); white-space: pre-wrap; text-align: left;
 }
+
+/* ---------- Workforce home (Anthovai) ----------
+   The landing surface of a workforce product: workers as the unit, their live state as the
+   content. Scanned, not read — so state is carried by form (a pill, a lit number) as well as
+   by the figure itself, and the accent is reserved for the one thing that needs a person. */
+.wf {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 40px 28px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.wf-head { display: flex; flex-direction: column; gap: 4px; }
+.wf-title {
+  font-family: "Manrope", var(--sans);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: var(--ink);
+}
+.wf-summary {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wf-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+}
+.wf-stat-n {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.wf-stat-l { font-size: var(--fs-label); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.wf-stat-act { cursor: pointer; }
+.wf-stat-act:disabled { cursor: default; opacity: 0.75; }
+/* The only lit element on a quiet screen: work that has stopped and is waiting for a person. */
+.wf-stat-act.on { border-color: var(--accent); background: var(--accent-soft); }
+.wf-stat-act.on .wf-stat-n, .wf-stat-act.on .wf-stat-l { color: var(--accent); }
+
+.wf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+}
+.wf-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.wf-card[data-state="waiting"] { border-color: var(--accent); }
+.wf-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wf-card-name {
+  font-family: "Manrope", var(--sans);
+  font-size: var(--fs-heading);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.wf-card-tagline { font-size: var(--fs-ui); color: var(--muted); margin: 0; }
+.wf-pill {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  color: var(--faint);
+  white-space: nowrap;
+}
+.wf-pill-waiting { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.wf-pill-working { border-color: var(--ok-line); background: var(--ok-soft); color: var(--ok); }
+
+.wf-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px;
+  margin: 2px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.wf-facts div { display: flex; flex-direction: column; gap: 1px; }
+.wf-facts dt { font-size: var(--fs-label); font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--faint); }
+.wf-facts dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: var(--fs-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.wf-facts dd.on { color: var(--accent); font-weight: 500; }
+
+.wf-work { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.wf-work button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.wf-work button:hover { background: var(--chrome-hover); color: var(--ink); }
+.wf-work-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wf-work-attn {
+  font-family: var(--mono);
+  font-size: var(--fs-mono);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 0 6px;
+  flex-shrink: 0;
+}
+.wf-assign {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-ui);
+  cursor: pointer;
+}
+.wf-assign:hover { border-color: var(--accent); color: var(--accent); }
+.wf-empty { font-size: var(--fs-body); color: var(--muted); }

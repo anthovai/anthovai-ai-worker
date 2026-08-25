@@ -61,7 +61,7 @@ import { ThinkingBlock, Transcript } from "./components/Transcript";
 import { Composer } from "./components/Composer";
 import { Markdown } from "./components/Markdown";
 import { SearchModal } from "./components/SearchModal";
-import { SessionIntro } from "./components/SessionIntro";
+import { WorkforceHome } from "./components/WorkforceHome";
 import { FolderGate } from "./components/FolderGate";
 import { SessionSetupRow } from "./components/SessionSetupRow";
 import { SendFolderDialog } from "./components/SendFolderDialog";
@@ -1927,11 +1927,16 @@ export function App() {
             )}
             <div className="main-scroll" ref={scrollRef} onScroll={handleScroll}>
               {idle ? (
+                /* Anthovai: an empty Coworker session is the app's landing surface, so it
+                   shows the workforce — who is employed, what each one is doing, and what
+                   has stopped and is waiting for a person — instead of a greeting and a
+                   text box. The composer stays below it; assigning work is still typing. */
                 agent === "cowork" ? (
-                  <SessionIntro
-                    sessionId={sessionId}
-                    onOpenSessionSettings={openAccess}
-                    onPrefill={prefillComposer}
+                  <WorkforceHome
+                    sessions={sessions}
+                    onStart={(workerId) => startNewSession(workerId)}
+                    onOpenSession={(s) => void selectSession(s.session_id, s.workspace, s.agent)}
+                    onOpenApprovals={() => setSurface("inbox")}
                   />
                 ) : (
                   <div className="hero">
