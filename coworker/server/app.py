@@ -24,6 +24,14 @@ from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from ..identity import (  # Anthovai P2: identity for the request path
+    Principal,
+    credential_from_headers,
+    credentials_from_websocket_protocols,
+    resolve_any_credential,
+    resolve_credential,
+)
+
 # Origins allowed to talk to the local sidecar. It binds to 127.0.0.1, but a page in the
 # user's own browser can still reach loopback — so without an origin gate, any website they
 # visit could read `GET /v1/sessions` (CORS was `*`) and drive a session over the WS (which
@@ -192,26 +200,44 @@ def create_app(manager: SessionManager) -> FastAPI:
         "/oauth/callback",
     }
 
+    # Anthovai P2 item 2: a request resolves to a principal, not a boolean. The legacy
+    # machine-local sidecar token still authenticates and resolves to
+    # LEGACY_SIDECAR_PRINCIPAL, so desktop builds are unaffected; anthovai credentials
+    # (anv_…) resolve against the principal store instead. Enforcement is unchanged in
+    # this step — identity now flows, and the gate still opens for exactly who it
+    # opened for before, plus holders of a valid principal token.
+    principal_tokens = getattr(manager, "principal_tokens", None)
+
+    def _principal_for(request: Request) -> Principal | None:
+        presented = credential_from_headers(request.headers)
+        return resolve_credential(
+            presented, tokens=principal_tokens, legacy_token=api_token
+        )
+
     def _request_authenticated(request: Request) -> bool:
-        provided = request.headers.get("x-openworker-token", "")
-        return bool(
-            api_token
-            and provided
-            and secrets.compare_digest(provided, api_token)
+        return _principal_for(request) is not None
+
+    def _websocket_principal(ws: WebSocket) -> Principal | None:
+        return resolve_any_credential(
+            credentials_from_websocket_protocols(
+                ws.headers.get("sec-websocket-protocol", "")
+            ),
+            tokens=principal_tokens,
+            legacy_token=api_token,
         )
 
     def _websocket_authenticated(ws: WebSocket) -> bool:
         if not api_token:
             return True
-        protocols = {
-            part.strip()
-            for part in ws.headers.get("sec-websocket-protocol", "").split(",")
-            if part.strip()
-        }
-        return any(secrets.compare_digest(part, api_token) for part in protocols)
+        return _websocket_principal(ws) is not None
 
     @app.middleware("http")
     async def require_sidecar_token(request: Request, call_next):
+        # Every request carries whoever it resolved to, including None for the paths
+        # that do not authenticate — downstream reads one attribute and never has to
+        # know which credential family got it here.
+        principal = _principal_for(request)
+        request.state.principal = principal
         # Preflights carry the requested header name, not its value. CORS checks the
         # Origin; the actual state-changing request still must authenticate.
         if (
@@ -222,7 +248,7 @@ def create_app(manager: SessionManager) -> FastAPI:
             # (identity + access), designed to be handed to external harnesses and
             # other machines — which can never hold the machine-local sidecar token.
             or request.url.path.startswith("/v1/board/")
-            or _request_authenticated(request)
+            or principal is not None
         ):
             return await call_next(request)
         return JSONResponse(
@@ -2022,6 +2048,7 @@ def create_app(manager: SessionManager) -> FastAPI:
 
     @app.websocket("/ws/session/{session_id}")
     async def ws_session(ws: WebSocket, session_id: str) -> None:
+        ws.state.principal = _websocket_principal(ws)
         if not _websocket_authenticated(ws):
             await ws.close(code=1008)
             return
@@ -2032,6 +2059,10 @@ def create_app(manager: SessionManager) -> FastAPI:
             await ws.close(code=1008)
             return
         await ws.accept(subprotocol="openworker" if api_token else None)
+        # Anthovai P2 item 3: the socket authenticated once; hand that identity to the
+        # manager so everything this session audits names a person. Bound after accept
+        # so a rejected handshake never attributes anything.
+        manager.bind_principal(session_id, ws.state.principal)
         agent = ws.query_params.get("agent") or "code"
 
         # All four interactive prompts (approval / question / directory / plan) are parked as Inbox
@@ -2810,6 +2841,7 @@ def create_app(manager: SessionManager) -> FastAPI:
         """App-wide event stream (session-independent): the GUI keeps one open for
         pushes like automation_run_started (the UX-026 toast). Read-only — inbound
         frames are ignored; the receive loop just detects disconnect."""
+        ws.state.principal = _websocket_principal(ws)
         if not _websocket_authenticated(ws):
             await ws.close(code=1008)
             return

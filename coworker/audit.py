@@ -22,6 +22,11 @@ _SECRET_KEYS = (
 )
 _BODY_KEYS = ("body", "content", "html")
 
+# Anthovai P2 item 4: what a row says when no principal reached it. A named sentinel
+# rather than "" — an unattributed action is a finding, and a query should be able to
+# ask for exactly those instead of guessing what an empty column meant.
+UNATTRIBUTED = "unattributed"
+
 
 class AuditStore:
     def __init__(self, db_path: str | Path) -> None:
@@ -46,6 +51,8 @@ class AuditStore:
                 reason TEXT,
                 resource TEXT,
                 call_id TEXT,
+                principal TEXT DEFAULT 'unattributed',
+                principal_role TEXT DEFAULT '',
                 tokens_in INTEGER DEFAULT 0,
                 tokens_out INTEGER DEFAULT 0,
                 cache_read INTEGER DEFAULT 0,
@@ -58,6 +65,14 @@ class AuditStore:
         # means an already-migrated file.
         for column, decl in (
             ("call_id", "TEXT"),
+            # Anthovai P2 item 4: who is answerable for the row. `agent` says which
+            # agent ran and `session_id` says in which conversation; neither survives
+            # the question "which person authorised this". Rows written before the
+            # principal reaches the engine read UNATTRIBUTED rather than empty string,
+            # so a gap in the chain is visible in a query instead of looking like a
+            # blank field nobody filled in.
+            ("principal", f"TEXT DEFAULT '{UNATTRIBUTED}'"),
+            ("principal_role", "TEXT DEFAULT ''"),
             ("tokens_in", "INTEGER DEFAULT 0"),
             ("tokens_out", "INTEGER DEFAULT 0"),
             # Cached-prefix share of a reviewer check (2026-08-22). Without these the
@@ -87,8 +102,8 @@ class AuditStore:
             self._conn.execute(
                 """
                 INSERT INTO audit_events
-                    (session_id, agent, workspace, connector, tool, stage, status, approval, args, result_preview, reason, resource, call_id, tokens_in, tokens_out, cache_read, cache_write)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (session_id, agent, workspace, connector, tool, stage, status, approval, args, result_preview, reason, resource, call_id, principal, principal_role, tokens_in, tokens_out, cache_read, cache_write)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     event.get("session_id") or "",
@@ -104,6 +119,8 @@ class AuditStore:
                     _truncate(str(event.get("reason") or "")),
                     _truncate(str(resource or "")),
                     str(event.get("call_id") or ""),
+                    str(event.get("principal") or UNATTRIBUTED),
+                    str(event.get("principal_role") or ""),
                     int(event.get("tokens_in") or 0),
                     int(event.get("tokens_out") or 0),
                     int(event.get("cache_read") or 0),
@@ -156,12 +173,18 @@ class AuditStore:
         session_id: Optional[str] = None,
         connector: Optional[str] = None,
         tool: Optional[str] = None,
+        principal: Optional[str] = None,
     ) -> list[dict[str, Any]]:
         where = []
         params: list[Any] = []
         if session_id:
             where.append("session_id = ?")
             params.append(session_id)
+        if principal:
+            # Anthovai P2 item 4. Pass UNATTRIBUTED to list exactly the rows no
+            # principal was ever attached to.
+            where.append("principal = ?")
+            params.append(principal)
         if connector:
             where.append("connector = ?")
             params.append(connector)

@@ -56,6 +56,8 @@ openworker-connectors = "coworker.connectors.cli:main"
 # The board as an open surface (OPE-100): `ocw board …` / `ocw journal …`,
 # including `ocw board mcp` — the stdio MCP server external harnesses attach to.
 ocw = "coworker.teams.cli:main"
+# Anthovai credentials on the serving machine: `anthovai token mint|list|revoke|purge`.
+anthovai = "coworker.identity.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -69,7 +71,7 @@ coworker = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "tests_anthovai"]
 # The reviewer-eval tests import from the repo-root scripts/ package; the pytest
 # console script (CI) does not put the root on sys.path the way `python -m pytest` does.
 pythonpath = ["."]

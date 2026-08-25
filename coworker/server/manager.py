@@ -97,6 +97,7 @@ from ..projects import (
 from ..teams.chat import ChatStore
 from ..teams.registry import TeamRegistry, TeamWorker
 from ..teams.attachments import AttachmentStore
+from ..identity import Principal, PrincipalTokens  # Anthovai P2
 from ..teams.tokens import BoardTokens
 from ..skills import (
     SessionSkillStore,
@@ -289,6 +290,16 @@ class SessionManager:
         # External board clients (OPE-100): join tokens bind actor+role; the
         # `/v1/board` API resolves them and the store enforces authority.
         self.board_tokens = BoardTokens(base / "board-tokens.json")
+        # Anthovai P2: credentials for the whole API, not just the board. Same
+        # hash-only shape as BoardTokens, plus scopes and expiry; `app.py` resolves
+        # every request against it and falls back to COWORKER_API_TOKEN.
+        self.principal_tokens = PrincipalTokens(base / "principals.json")
+        # Anthovai P2 item 3: which principal is driving each session. The socket
+        # authenticates once and the engine runs for as long as the session lives, so
+        # the binding lives here rather than travelling with each frame. Read at audit
+        # time, not captured when the engine is built — a session that reconnects under
+        # a different credential attributes its next actions to the new holder.
+        self._session_principals: dict[str, Principal] = {}
         # Work-item attachments (OPE-105): content-addressed blobs next to the
         # board; the log carries only `attachment://` refs.
         self.attachment_store = AttachmentStore(base / "attachments")
@@ -561,6 +572,46 @@ class SessionManager:
             return record.workspace or None
         return self.resolve_workspace(workspace)
 
+    # -- Anthovai P2 item 3: identity from the socket down to the audit row ----------
+    def bind_principal(
+        self, session_id: str, principal: Optional[Principal]
+    ) -> None:
+        """Record who is driving a session, or clear it when nobody resolved.
+
+        Called once per socket. An unauthenticated session (no api_token configured,
+        the local dev case) clears instead of keeping the previous holder's name —
+        attributing an action to whoever happened to connect last would be worse than
+        recording that nobody was identified.
+        """
+        if principal is None:
+            self._session_principals.pop(session_id, None)
+            return
+        self._session_principals[session_id] = principal
+
+    def principal_for(self, session_id: str) -> Optional[Principal]:
+        return self._session_principals.get(session_id)
+
+    def _audit_sink_for(self, session_id: str):
+        """An audit sink that stamps the session's principal onto every event.
+
+        The engine does not know about principals and should not have to: it emits the
+        same event it always did, and the sink — which knows the session — fills in who
+        is answerable. An event that already names a principal keeps it, so a caller
+        with better information than the session binding is never overwritten.
+        """
+
+        def sink(event: dict[str, Any]) -> None:
+            principal = self._session_principals.get(session_id)
+            if principal is not None and not event.get("principal"):
+                event = {
+                    **event,
+                    "principal": principal.id,
+                    "principal_role": principal.role.value,
+                }
+            self.audit_store.append(event)
+
+        return sink
+
     def get_engine(
         self,
         session_id: str,
@@ -675,7 +726,7 @@ class SessionManager:
             task_store=self.task_store,
             wake_store=self.wakes,
             session_id=session_id,
-            audit_sink=self.audit_store.append,
+            audit_sink=self._audit_sink_for(session_id),
             roots=roots,
             # WS sessions pass mode-aware callbacks (attended → live prompt, unattended → Inbox).
             # Background / self-wake / durable-resume runs have no live socket → default to the
@@ -4324,7 +4375,7 @@ class SessionManager:
             # it to create another automation instead of running this one.
             task_store=None,
             session_id=session_id,
-            audit_sink=self.audit_store.append,
+            audit_sink=self._audit_sink_for(session_id),
             # Scheduled runs respect the same per-session connection hierarchy as live sessions:
             # expose only the persona's effective-enabled connectors' tools (§4.3).
             connector_filter=self.effective_connectors(session_id, task.agent),
