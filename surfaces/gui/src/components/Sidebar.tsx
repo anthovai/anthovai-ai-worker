@@ -3,7 +3,6 @@ import {
   announceCloudChanged,
   AUTOMATIONS_CHANGED,
   CLOUD_CHANGED,
-  cloudLogin,
   cloudLogout,
   getAutomations,
   getCloudStatus,
@@ -12,7 +11,6 @@ import {
   INBOX_UNLOCK,
   PERSONAS_CHANGED,
   setNavLayout,
-  waitForCloudSignIn,
   type Automation,
   type CloudStatus,
   type Persona,
@@ -279,12 +277,12 @@ export function Sidebar(props: Props) {
   // ungrouped list (Pinned + Recent). Flat stays the default even with Coworkers shipped
   // (UX-029 flips the flag for the picker, not the nav shape — the flat chronological
   // list default is the 2026-07-20 owner call). An explicit stored choice always wins.
-  // Anthovai: grouped, not flat. Upstream ships both shapes and defaults to the flat
-  // chronological list, which makes the conversation the unit you own. In a workforce
-  // product the worker is the unit and a conversation belongs to one — so the nav is the
-  // roster, with each worker's work nested under them. An explicit stored choice still
-  // wins; this only changes what a fresh install starts as.
-  const defaultLayout: "flat" | "grouped" = "grouped";
+  // Anthovai (revised): flat. The per-worker accordion was correct about what the product
+  // IS and wrong about how people navigate it — every assistant a user has met puts one
+  // combined conversation list in the sidebar with projects above it, and spending their
+  // first minutes teaching a new shape buys nothing. The roster lives on the Workforce
+  // home, where it is information rather than navigation.
+  const defaultLayout: "flat" | "grouped" = "flat";
   const [layout, setLayout] = useState<"flat" | "grouped">(defaultLayout);
   // Sessions shown per group before "Show more" — Settings ▸ Appearance ▸ Sidebar.
   const [peek, setPeek] = useState(5);
@@ -1096,6 +1094,53 @@ export function Sidebar(props: Props) {
       {/* UX-040 rhythm: clear air between the fixed nav block and the content bands. */}
       <div className="flex-1 overflow-y-auto px-2.5 mt-[22px] pb-2">
         <div className="space-y-5">
+          {/* Anthovai: Projects at the top of the sidebar, above the conversations — the
+              arrangement every assistant a user has already met uses. Upstream had projects
+              only inside a per-worker accordion, so the flat layout showed none at all. */}
+          {layout === "flat" && (
+            <div data-testid="projects-band">
+              <div className="flex items-center justify-between px-1.5 pb-1">
+                <span className="text-[11px] uppercase tracking-[0.07em] text-faint font-semibold">
+                  Projects
+                </span>
+                <button
+                  className="w-5 h-5 grid place-items-center rounded text-faint hover:text-ink hover:bg-chromeHover"
+                  title="New project"
+                  aria-label="New project"
+                  onClick={() => props.onNewProject(props.agent)}
+                >
+                  <Icon name="folderPlus" size={14} />
+                </button>
+              </div>
+              {props.projects.length === 0 ? (
+                <div className="px-2 py-1.5 text-[12px] text-faint leading-snug">
+                  No projects yet — start one with the + above.
+                </div>
+              ) : (
+                <div className="space-y-0.5">
+                  {props.projects.map((proj) => (
+                    <button
+                      key={proj.path}
+                      className={
+                        "w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[13px] text-left hover:bg-chromeHover hover:text-ink " +
+                        (proj.path === props.workspace ? "text-ink bg-chromeHover" : "text-muted")
+                      }
+                      title={proj.path}
+                      onClick={() => props.onNewProject(props.agent)}
+                    >
+                      <Icon name="folder" size={14} className="shrink-0" />
+                      <span className="flex-1 truncate">{proj.name || baseName(proj.path)}</span>
+                      {!proj.exists && (
+                        <span className="text-[11px] text-faint shrink-0" title="Folder is missing">
+                          missing
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {pinnedBand()}
           {scheduledBand()}
           <div>
@@ -1197,30 +1242,12 @@ export function Sidebar(props: Props) {
                     {accountEmail}
                   </div>
                 ) : (
-                  <>
-                    <div className="px-3 py-1.5 text-[11px] text-faint border-b border-line">
-                      Not signed in — one-click connections need OpenWorker Cloud
-                    </div>
-                    <button
-                      className="w-full flex items-center gap-2.5 px-3 py-1.5 mb-1 text-[13px] text-left text-accent hover:bg-paper"
-                      data-testid="account-sign-in"
-                      onClick={async () => {
-                        setAppMenuOpen(false);
-                        // Opens the system browser server-side; completion lands out-of-band,
-                        // so poll until it flips (refocusing the window also refetches).
-                        await cloudLogin().catch(() => {});
-                        waitForCloudSignIn((s) => {
-                          if (s) setCloud(s);
-                          // Other always-mounted consumers (Settings' telemetry card,
-                          // connector panes) refetch on this.
-                          if (s?.signed_in) announceCloudChanged();
-                        });
-                      }}
-                    >
-                      <Icon name="plug" size={15} className="shrink-0" /> Sign in to OpenWorker
-                      Cloud
-                    </button>
-                  </>
+                  /* Anthovai: no "Sign in to OpenWorker Cloud" row. That is upstream's
+                     broker service, not ours — offering it from our sidebar invites the
+                     user to create an account with someone else under our name. It comes
+                     back when we run our own broker. Connectors still work with a pasted
+                     token, which is the path that never needed a third party. */
+                  null
                 )}
                 {appMenuItem(
                   "inbox",

@@ -125,29 +125,65 @@ describe("Approvals is a permanent nav row", () => {
   });
 });
 
-describe("The nav is the roster", () => {
-  it("defaults to grouping work under the worker that owns it", async () => {
+describe("The sidebar is a conversation list with projects above it", () => {
+  it("defaults to one combined conversation list, not a per-worker accordion", async () => {
     mount();
 
-    // Every surfaced worker is a group header; the conversation is nested, not top-level.
-    expect(await screen.findByText("Anthovai Operations Worker")).toBeTruthy();
-    expect(screen.getByText("Coworker")).toBeTruthy();
-    expect(screen.queryByText("August exceptions")).toBeNull();
-
-    fireEvent.click(screen.getByText("Anthovai Operations Worker"));
+    // The conversation is listed directly — no worker header to expand first.
     expect(await screen.findByText("August exceptions")).toBeTruthy();
   });
 
-  it("honours an explicit stored preference over the Anthovai default", async () => {
+  it("shows Projects above the conversations, with a way to start one", async () => {
+    mount();
+
+    const band = await screen.findByTestId("projects-band");
+    expect(band.textContent).toContain("Projects");
+    expect(screen.getByLabelText("New project")).toBeTruthy();
+  });
+
+  it("says so plainly when there are no projects yet", async () => {
+    mount();
+
+    const band = await screen.findByTestId("projects-band");
+    expect(band.textContent).toContain("No projects yet");
+  });
+
+  it("lists the projects it is given and marks one whose folder is gone", async () => {
+    mount({
+      projects: [
+        { path: "/w/alpha", name: "Alpha", exists: true },
+        { path: "/w/gone", name: "Gone", exists: false },
+      ],
+    });
+
+    const band = await screen.findByTestId("projects-band");
+    expect(band.textContent).toContain("Alpha");
+    expect(band.textContent).toContain("Gone");
+    expect(band.textContent).toContain("missing");
+  });
+
+  it("honours an explicit stored grouped preference", async () => {
     stubFetch([
       { match: "/v1/personas", json: PERSONAS },
       { match: "/v1/automations", json: { tasks: [] } },
-      { match: "/v1/settings", json: { nav_layout: "flat" } },
+      { match: "/v1/settings", json: { nav_layout: "grouped" } },
       { match: "/v1/cloud", json: {} },
     ]);
     render(<Sidebar {...baseProps} />);
 
-    // Flat = the conversation is listed directly, with no worker header to expand first.
-    expect(await screen.findByText("August exceptions")).toBeTruthy();
+    // Grouped = worker headers, and no Projects band at the top.
+    expect(await screen.findByText("Anthovai Operations Worker")).toBeTruthy();
+    expect(screen.queryByTestId("projects-band")).toBeNull();
+  });
+});
+
+describe("Upstream's cloud is not offered from our sidebar", () => {
+  it("has no OpenWorker Cloud sign-in row", async () => {
+    mount();
+
+    fireEvent.click(await screen.findByLabelText(/^Account:/));
+    expect(await screen.findByTestId("account-menu")).toBeTruthy();
+    expect(screen.queryByTestId("account-sign-in")).toBeNull();
+    expect(screen.queryByText(/OpenWorker Cloud/)).toBeNull();
   });
 });

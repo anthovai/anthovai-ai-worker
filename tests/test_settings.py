@@ -111,8 +111,8 @@ def test_nav_layout_setting_roundtrips(tmp_path, monkeypatch):
     data_dir = tmp_path / "data"
     client = TestClient(create_app(SessionManager(data_dir=data_dir)))
 
-    # Anthovai default: grouped by worker (upstream shipped flat).
-    assert client.get("/v1/settings").json()["nav_layout"] == "grouped"
+    # defaults to "flat": one combined conversation list, projects above it.
+    assert client.get("/v1/settings").json()["nav_layout"] == "flat"
 
     resp = client.post("/v1/settings/nav-layout", json={"nav_layout": "grouped"}).json()
     assert resp == {"ok": True, "nav_layout": "grouped"}
