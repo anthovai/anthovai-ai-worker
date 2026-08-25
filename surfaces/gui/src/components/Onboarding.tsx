@@ -122,9 +122,10 @@ export function Onboarding({ onDone }: { onDone: (next?: "work" | "gallery" | "a
         {step === 0 && (
           <section data-testid="ob-step-model" className="flex-1 min-h-0 flex flex-col">
             {/* Persistent header — stays put while the region below swaps (§39). */}
-            <h1 className="text-[20px] font-semibold">Welcome to Anthovai<span className="beta-tag">BETA</span></h1>
-            <p className="text-[13px] text-muted mt-0.5 mb-4">
-              Pick a model provider to get started — OpenWorker runs on your own key, and your
+            <h1 className="text-[20px] font-semibold">Welcome to Anthovai Workforce<span className="beta-tag">BETA</span></h1>
+            <div className="brand-tagline mt-1">Intelligence engineered.</div>
+            <p className="text-[13px] text-muted mt-2 mb-4">
+              Pick a model provider to get started — your workers run on your own key, and your
               key and your data stay on this computer.
             </p>
 

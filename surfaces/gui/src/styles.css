@@ -60,6 +60,17 @@
   color: var(--accent);
 }
 
+/* "Intelligence engineered." — the product line, set as a label rather than a
+   sentence: uppercase, tracked out, quiet. It states a philosophy, so it should not
+   compete with the wordmark that names the product. */
+.brand-tagline {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 :root {
   color-scheme: light;
   /* Anthovai: black and gold. The neutrals carry a warm bias all the way down — a
