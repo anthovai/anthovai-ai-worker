@@ -14,6 +14,10 @@ import pytest
 from coworker.personas.registry import get_registry
 
 BUSINESS_PERSONAS = ("anthovai-operations", "anthovai-client", "anthovai-strategy")
+# The full roster, including the advisory worker: it has no connectors to recommend
+# and no messaging, by design, so it fails the "recommends something" check below and
+# is tested on its own instead.
+ALL_PERSONAS = BUSINESS_PERSONAS + ("anthovai-redteam",)
 
 # Tools a business worker never needs and must never be granted: shell runs arbitrary
 # commands, git can push/rewrite history, code_files is for a codebase these workers
@@ -27,7 +31,7 @@ def registry():
     return get_registry()
 
 
-@pytest.mark.parametrize("persona_id", BUSINESS_PERSONAS)
+@pytest.mark.parametrize("persona_id", ALL_PERSONAS)
 def test_the_persona_is_registered_and_ships(registry, persona_id):
     persona = registry.get(persona_id)
     assert persona is not None, f"{persona_id} is not registered"
@@ -35,14 +39,14 @@ def test_the_persona_is_registered_and_ships(registry, persona_id):
     assert persona.builtin is True
 
 
-@pytest.mark.parametrize("persona_id", BUSINESS_PERSONAS)
+@pytest.mark.parametrize("persona_id", ALL_PERSONAS)
 def test_no_business_worker_can_run_commands_or_touch_git(registry, persona_id):
     tools = set(registry.get(persona_id).manifest.tools)
     forbidden = tools & DANGEROUS_TOOLS
     assert not forbidden, f"{persona_id} was granted {forbidden} — these workers read and write files, never execute"
 
 
-@pytest.mark.parametrize("persona_id", BUSINESS_PERSONAS)
+@pytest.mark.parametrize("persona_id", ALL_PERSONAS)
 def test_every_business_worker_starts_in_interactive_mode(registry, persona_id):
     """Nobody ships pre-configured into bypass-approvals or auto-approve. Combined with
     the P2 role gate (only owner/operator may switch a session into either), a persona
@@ -79,18 +83,43 @@ def test_client_facing_workers_can_message(registry, persona_id):
     assert registry.get(persona_id).manifest.messaging is True
 
 
-def test_all_three_appear_together_in_the_release_lineup(registry):
-    """A release build should offer all three or the founder loses coverage of a
-    function they explicitly asked to have running — not silently, via one manifest
+def test_all_four_appear_together_in_the_release_lineup(registry):
+    """A release build should offer the whole roster or the founder loses coverage of
+    a function they explicitly asked to have running — not silently, via one manifest
     getting ships:false by accident."""
     surfaced = {entry["name"] for entry in registry.sidebar()}
-    for persona_id in BUSINESS_PERSONAS:
+    for persona_id in ALL_PERSONAS:
         assert persona_id in surfaced, f"{persona_id} is not in the default sidebar lineup"
 
 
 def test_ids_are_distinct_and_prefixed_for_the_brand(registry):
     # Namespaced so a future upstream persona can never collide with, or be mistaken
     # for, one of ours on a merge.
-    assert len(set(BUSINESS_PERSONAS)) == len(BUSINESS_PERSONAS)
-    for persona_id in BUSINESS_PERSONAS:
+    assert len(set(ALL_PERSONAS)) == len(ALL_PERSONAS)
+    for persona_id in ALL_PERSONAS:
         assert persona_id.startswith("anthovai-")
+
+
+# -- the advisory worker (P3: distilled from "Anonymous" and "Clyde Shelton") ------
+#
+# Explicitly not modeled on either literally. What was asked for was two qualities —
+# adversarial/security-minded review, and meticulous, relentless planning — with the
+# illegal and violent methods those two names are actually known for left out. See
+# anthovai/P3-workforce-roster.md for the reasoning. These tests exist so nobody can
+# widen this worker's scope later without a test noticing.
+
+
+def test_the_redteam_worker_never_acts_only_reports(registry):
+    """No connectors, no messaging, no scheduling: it reads what it's given and writes
+    a findings report to the workspace. There is no path from this persona to an
+    external system, on purpose — an adversarial reviewer has no business being able
+    to act on what it finds."""
+    manifest = registry.get("anthovai-redteam").manifest
+    assert manifest.messaging is False
+    assert manifest.connectors is False
+    assert manifest.scheduling is False
+
+
+def test_the_redteam_worker_recommends_nothing_external(registry):
+    manifest = registry.get("anthovai-redteam").manifest
+    assert manifest.recommends == []

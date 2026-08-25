@@ -36,12 +36,12 @@ def test_release_lineup(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENWORKER_UNSHIPPED", raising=False)
     reg = _reg(tmp_path)
     assert [e["name"] for e in reg.sidebar()] == [
-        "cowork", "anthovai-client", "anthovai-operations", "anthovai-strategy",
+        "cowork", "anthovai-client", "anthovai-operations", "anthovai-redteam", "anthovai-strategy",
         "cloud-posture", "dep-audit", "security",
     ]
     listed = {p["id"]: p for p in reg.list_all()}
     assert set(listed) == {
-        "cowork", "code", "anthovai-operations", "anthovai-client", "anthovai-strategy",
+        "cowork", "code", "anthovai-operations", "anthovai-client", "anthovai-redteam", "anthovai-strategy",
         "cloud-posture", "dep-audit", "security",
     }
     assert listed["code"]["enabled"] is False and listed["code"]["surfaced"] is False
@@ -75,7 +75,7 @@ def test_sidebar_defaults_to_surfaced_builtins(tmp_path, internal):
     assert set(ids) == {
         "cowork", "ops", "security", "cloud-posture", "dep-audit",
         "swe-lead", "devsecops-lead", "devops-lead", "triage-lead",
-        "anthovai-operations", "anthovai-client", "anthovai-strategy",  # this fork's own workers
+        "anthovai-operations", "anthovai-client", "anthovai-redteam", "anthovai-strategy",  # this fork's own workers
     }
     assert not any(
         i in ids
