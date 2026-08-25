@@ -134,6 +134,9 @@ interface Props {
   onOpenIntegrations: () => void;
   onOpenAudit: () => void;
   onOpenInbox: () => void;
+  // Anthovai: the Projects surface.
+  onOpenProjects: () => void;
+  projectsActive: boolean;
   scheduledActive: boolean;
   integrationsActive: boolean;
   auditActive: boolean;
@@ -1046,6 +1049,27 @@ export function Sidebar(props: Props) {
         </button>
       </div>
 
+      {/* Anthovai: Projects is a nav row onto its own surface, the arrangement every
+          assistant a user has met uses. It was briefly a list inside the sidebar — but a
+          300px column can only show folder names, and the name is the least useful thing
+          about a project. The surface can show the work inside it. */}
+      <div className="px-2.5 mt-1">
+        <button
+          className={
+            "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] text-left hover:bg-chromeHover hover:text-ink " +
+            (props.projectsActive ? "text-ink bg-chromeHover" : "text-muted")
+          }
+          data-testid="nav-projects"
+          onClick={props.onOpenProjects}
+        >
+          <Icon name="folder" size={15} className="shrink-0" />
+          <span className="flex-1">Projects</span>
+          {props.projects.length > 0 && (
+            <span className="text-[11px] text-faint shrink-0">{props.projects.length}</span>
+          )}
+        </button>
+      </div>
+
       {/* Automations: a first-class nav row (UX-023) — the account menu keeps its entry.
           The badge is the cross-automation unseen-run total. */}
       <div className="px-2.5 mt-1">
@@ -1094,53 +1118,6 @@ export function Sidebar(props: Props) {
       {/* UX-040 rhythm: clear air between the fixed nav block and the content bands. */}
       <div className="flex-1 overflow-y-auto px-2.5 mt-[22px] pb-2">
         <div className="space-y-5">
-          {/* Anthovai: Projects at the top of the sidebar, above the conversations — the
-              arrangement every assistant a user has already met uses. Upstream had projects
-              only inside a per-worker accordion, so the flat layout showed none at all. */}
-          {layout === "flat" && (
-            <div data-testid="projects-band">
-              <div className="flex items-center justify-between px-1.5 pb-1">
-                <span className="text-[11px] uppercase tracking-[0.07em] text-faint font-semibold">
-                  Projects
-                </span>
-                <button
-                  className="w-5 h-5 grid place-items-center rounded text-faint hover:text-ink hover:bg-chromeHover"
-                  title="New project"
-                  aria-label="New project"
-                  onClick={() => props.onNewProject(props.agent)}
-                >
-                  <Icon name="folderPlus" size={14} />
-                </button>
-              </div>
-              {props.projects.length === 0 ? (
-                <div className="px-2 py-1.5 text-[12px] text-faint leading-snug">
-                  No projects yet — start one with the + above.
-                </div>
-              ) : (
-                <div className="space-y-0.5">
-                  {props.projects.map((proj) => (
-                    <button
-                      key={proj.path}
-                      className={
-                        "w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[13px] text-left hover:bg-chromeHover hover:text-ink " +
-                        (proj.path === props.workspace ? "text-ink bg-chromeHover" : "text-muted")
-                      }
-                      title={proj.path}
-                      onClick={() => props.onNewProject(props.agent)}
-                    >
-                      <Icon name="folder" size={14} className="shrink-0" />
-                      <span className="flex-1 truncate">{proj.name || baseName(proj.path)}</span>
-                      {!proj.exists && (
-                        <span className="text-[11px] text-faint shrink-0" title="Folder is missing">
-                          missing
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
           {pinnedBand()}
           {scheduledBand()}
           <div>

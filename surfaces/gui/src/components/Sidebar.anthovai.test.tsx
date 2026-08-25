@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Sidebar } from "./Sidebar";
 import type { SessionInfo } from "../types";
+import type { RecentWorkspace } from "../api";
 
 // Anthovai's own sidebar expectations, kept out of upstream's Sidebar.test.tsx so a fetch
 // from upstream never has to be merged against them.
@@ -45,7 +46,7 @@ const baseProps = {
   workspace: "/w",
   surfaces: {} as any,
   sessions,
-  projects: [],
+  projects: [] as RecentWorkspace[],
   activeSession: "",
   onSwitchAgent: noop,
   onNewSession: noop,
@@ -66,6 +67,8 @@ const baseProps = {
   integrationsActive: false,
   auditActive: false,
   inboxActive: false,
+  onOpenProjects: noop,
+  projectsActive: false,
 };
 
 function mount(over: Partial<typeof baseProps> = {}) {
@@ -125,55 +128,47 @@ describe("Approvals is a permanent nav row", () => {
   });
 });
 
-describe("The sidebar is a conversation list with projects above it", () => {
+describe("The sidebar is one conversation list, with Projects as a nav row", () => {
   it("defaults to one combined conversation list, not a per-worker accordion", async () => {
     mount();
 
-    // The conversation is listed directly — no worker header to expand first.
     expect(await screen.findByText("August exceptions")).toBeTruthy();
   });
 
-  it("shows Projects above the conversations, with a way to start one", async () => {
+  it("puts Projects in the nav rather than listing folders in the column", async () => {
     mount();
 
-    const band = await screen.findByTestId("projects-band");
-    expect(band.textContent).toContain("Projects");
-    expect(screen.getByLabelText("New project")).toBeTruthy();
+    const row = await screen.findByTestId("nav-projects");
+    expect(row.textContent).toContain("Projects");
+    expect(screen.queryByTestId("projects-band")).toBeNull();
   });
 
-  it("says so plainly when there are no projects yet", async () => {
-    mount();
-
-    const band = await screen.findByTestId("projects-band");
-    expect(band.textContent).toContain("No projects yet");
-  });
-
-  it("lists the projects it is given and marks one whose folder is gone", async () => {
+  it("counts the projects beside the row", async () => {
     mount({
       projects: [
         { path: "/w/alpha", name: "Alpha", exists: true },
-        { path: "/w/gone", name: "Gone", exists: false },
+        { path: "/w/beta", name: "Beta", exists: true },
       ],
     });
 
-    const band = await screen.findByTestId("projects-band");
-    expect(band.textContent).toContain("Alpha");
-    expect(band.textContent).toContain("Gone");
-    expect(band.textContent).toContain("missing");
+    const row = await screen.findByTestId("nav-projects");
+    expect(row.textContent).toContain("2");
   });
 
-  it("honours an explicit stored grouped preference", async () => {
-    stubFetch([
-      { match: "/v1/personas", json: PERSONAS },
-      { match: "/v1/automations", json: { tasks: [] } },
-      { match: "/v1/settings", json: { nav_layout: "grouped" } },
-      { match: "/v1/cloud", json: {} },
-    ]);
-    render(<Sidebar {...baseProps} />);
+  it("shows no count when there are no projects", async () => {
+    mount();
 
-    // Grouped = worker headers, and no Projects band at the top.
-    expect(await screen.findByText("Anthovai Operations Worker")).toBeTruthy();
-    expect(screen.queryByTestId("projects-band")).toBeNull();
+    const row = await screen.findByTestId("nav-projects");
+    expect(row.textContent).toBe("Projects");
+  });
+
+  it("opens the Projects surface when clicked", async () => {
+    const onOpenProjects = vi.fn();
+    mount({ onOpenProjects });
+
+    fireEvent.click(await screen.findByTestId("nav-projects"));
+
+    expect(onOpenProjects).toHaveBeenCalledTimes(1);
   });
 });
 

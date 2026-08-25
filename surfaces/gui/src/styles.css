@@ -2235,3 +2235,119 @@ html[data-platform="linux"] ::-webkit-scrollbar-thumb:hover { background-color: 
 }
 .wf-assign:hover { border-color: var(--accent); color: var(--accent); }
 .wf-empty { font-size: var(--fs-body); color: var(--muted); }
+
+/* ---------- Projects surface (Anthovai) ---------- */
+.pv { max-width: 1080px; margin: 0 auto; padding: 40px 28px 56px; display: flex; flex-direction: column; gap: 20px; }
+.pv-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.pv-title {
+  font-family: "Manrope", var(--sans);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.pv-actions { display: flex; align-items: center; gap: 8px; }
+.pv-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--faint);
+}
+.pv-search input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-ui);
+  width: 170px;
+}
+.pv-new {
+  padding: 7px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--paper);
+  font: inherit;
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pv-new:hover { filter: brightness(1.06); }
+
+.pv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.pv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pv-card:hover { border-color: var(--line-strong); }
+.pv-card.on { border-color: var(--accent); }
+.pv-card-head { display: flex; align-items: center; gap: 8px; color: var(--faint); }
+.pv-card-name {
+  font-family: "Manrope", var(--sans);
+  font-size: var(--fs-heading);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pv-card-path {
+  font-family: var(--mono);
+  font-size: var(--fs-mono);
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;      /* keep the tail of a long path, which is the part that identifies it */
+  text-align: left;
+}
+.pv-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-mono);
+  font-family: var(--mono);
+  color: var(--muted);
+}
+.pv-attn { color: var(--accent); font-weight: 500; }
+.pv-missing {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--warn-ink);
+  flex-shrink: 0;
+}
+
+.pv-empty {
+  margin: 48px auto 0;
+  max-width: 46ch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  color: var(--faint);
+}
+.pv-empty h2 { font-family: "Manrope", var(--sans); font-size: var(--fs-title); font-weight: 700; color: var(--ink); margin: 0; }
+.pv-empty p { font-size: var(--fs-body); color: var(--muted); margin: 0; line-height: 1.6; }
+.pv-empty .pv-new { margin-top: 6px; }
+.pv-none { font-size: var(--fs-body); color: var(--muted); }

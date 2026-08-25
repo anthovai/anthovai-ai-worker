@@ -62,6 +62,7 @@ import { Composer } from "./components/Composer";
 import { Markdown } from "./components/Markdown";
 import { SearchModal } from "./components/SearchModal";
 import { WorkforceHome } from "./components/WorkforceHome";
+import { ProjectsView } from "./components/ProjectsView";
 import { FolderGate } from "./components/FolderGate";
 import { SessionSetupRow } from "./components/SessionSetupRow";
 import { SendFolderDialog } from "./components/SendFolderDialog";
@@ -270,7 +271,7 @@ export function App() {
   // load; corrected by loadSettings.
   const [modelReady, setModelReady] = useState(true);
   const [surface, setSurface] = useState<
-    "session" | "scheduled" | "integrations" | "audit" | "inbox" | "persona" | "settings"
+    "session" | "scheduled" | "integrations" | "audit" | "inbox" | "persona" | "settings" | "projects"
   >("session");
   // A remembered Scheduled-detail target must not outlive the surface (see the
   // scheduledOpenId comment above): nav re-entry lands on the list, never a
@@ -1738,6 +1739,8 @@ export function App() {
         onOpenIntegrations={() => setSurface("integrations")}
         onOpenAudit={() => setSurface("audit")}
         onOpenInbox={() => setSurface("inbox")}
+        onOpenProjects={() => setSurface("projects")}
+        projectsActive={surface === "projects"}
         scheduledActive={surface === "scheduled"}
         integrationsActive={surface === "integrations"}
         auditActive={surface === "audit"}
@@ -1770,6 +1773,25 @@ export function App() {
                 : "Build a new skill for me: (describe what the skill should do)",
             );
           }}
+        />
+      ) : surface === "projects" ? (
+        <ProjectsView
+          projects={projects}
+          sessions={sessions}
+          activeWorkspace={workspace || ""}
+          onOpenProject={(path) => {
+            // Opening a project means working in it: a fresh session scoped to that folder.
+            setSurface("session");
+            setItems([]);
+            setUsage(emptyUsage());
+            setStreaming("");
+            setTodo([]);
+            setRunning(false);
+            setWorkspace(path);
+            setBranch(null);
+            setSessionId(newId());
+          }}
+          onNewProject={() => newProject(agent)}
         />
       ) : surface === "audit" ? (
         <AuditView />

@@ -62,6 +62,8 @@ const baseProps = {
   integrationsActive: false,
   auditActive: false,
   inboxActive: false,
+  onOpenProjects: vi.fn(),
+  projectsActive: false,
 };
 
 afterEach(() => {
