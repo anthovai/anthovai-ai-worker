@@ -4188,7 +4188,10 @@ class SessionManager:
         if engine is not None:
             engine.permissions.task_rules.setdefault(tool_name, set()).add(target)
         try:
-            self.audit_store.append(
+            # Anthovai P2 item 5: these rows answer 'who raised the autonomy' and
+            # 'who minted a standing rule' — the ones that most need a name on them,
+            # so they go through the stamping sink like every engine-emitted row.
+            self._audit_sink_for(session_id)(
                 {
                     "session_id": session_id,
                     "tool": tool_name,
@@ -4269,7 +4272,10 @@ class SessionManager:
             else bool(after) and not bool(before)
         )
         try:
-            self.audit_store.append(
+            # Anthovai P2 item 5: these rows answer 'who raised the autonomy' and
+            # 'who minted a standing rule' — the ones that most need a name on them,
+            # so they go through the stamping sink like every engine-emitted row.
+            self._audit_sink_for(session_id)(
                 {
                     "session_id": session_id,
                     "tool": "",
@@ -4277,6 +4283,27 @@ class SessionManager:
                     "stage": f"{kind}_changed",
                     "status": "raised" if raised else "lowered",
                     "reason": f"{kind}: {before} → {after}",
+                }
+            )
+        except Exception:
+            pass
+
+    def audit_mode_refusal(self, session_id: str, mode: str, reason: str) -> None:
+        """Record a refused attempt to weaken the approval gate (Anthovai P2 item 5).
+
+        A refused attempt is worth more than a successful one: the mode did not change,
+        so nothing else in the trail would show that something tried. Recorded with the
+        principal that tried, which is the whole point of the row.
+        """
+        try:
+            self._audit_sink_for(session_id)(
+                {
+                    "session_id": session_id,
+                    "tool": "",
+                    "arguments": {"mode": mode},
+                    "stage": "mode_refused",
+                    "status": "refused",
+                    "reason": reason,
                 }
             )
         except Exception:
@@ -4295,7 +4322,10 @@ class SessionManager:
 
     def _audit_grant_refused(self, session_id: str, request, resolution: str) -> None:
         try:
-            self.audit_store.append(
+            # Anthovai P2 item 5: these rows answer 'who raised the autonomy' and
+            # 'who minted a standing rule' — the ones that most need a name on them,
+            # so they go through the stamping sink like every engine-emitted row.
+            self._audit_sink_for(session_id)(
                 {
                     "session_id": session_id,
                     "tool": getattr(request, "tool_name", ""),

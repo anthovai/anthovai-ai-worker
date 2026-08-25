@@ -28,6 +28,7 @@ from ..identity import (  # Anthovai P2: identity for the request path
     Principal,
     credential_from_headers,
     credentials_from_websocket_protocols,
+    mode_refusal,
     resolve_any_credential,
     resolve_credential,
 )
@@ -2666,6 +2667,25 @@ def create_app(manager: SessionManager) -> FastAPI:
                     except (TypeError, ValueError):
                         pass
                     else:
+                        # Anthovai P2 item 5: bypass-approvals and auto-approve turn
+                        # the human gate down, so they are role-gated rather than
+                        # available to anyone holding a credential. Refusals are
+                        # audited — an attempt to switch matters even when it fails.
+                        refusal = mode_refusal(
+                            manager.principal_for(session_id), new_mode.value
+                        )
+                        if refusal:
+                            manager.audit_mode_refusal(session_id, new_mode.value, refusal)
+                            await ws.send_json(
+                                {
+                                    "type": "mode_notice",
+                                    "data": {
+                                        "title": "Mode not changed.",
+                                        "text": refusal,
+                                    },
+                                }
+                            )
+                            continue
                         previous = engine.permissions.mode
                         engine.permissions.mode = new_mode
                         if previous is not new_mode:

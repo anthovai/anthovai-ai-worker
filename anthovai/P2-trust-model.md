@@ -211,6 +211,28 @@ audit.list(principal=UNATTRIBUTED)   # ช่องโหว่ของสา�
 
 **ครึ่งที่ยังไม่ได้ทำของข้อ 3** — ยังไม่ได้ส่ง principal เข้า `PermissionEngine` แผนเดิมเขียนไว้ว่าจะเพิ่มฟิลด์ principal และให้ standing rule ผูกกับคน ตอนนี้ยังไม่ทำเพราะมันเปลี่ยนพฤติกรรม: rule ที่ผูกกับคนแปลว่า "อนุญาตทุกครั้ง" ของคนหนึ่งจะไม่มีผลกับอีกคน ซึ่งถูกต้องกว่าแต่เป็นการตัดสินใจเชิงผลิตภัณฑ์ที่ควรคุยก่อน ไม่ใช่แถมมากับงานเดินสาย audit
 
+## ทำแล้ว — ข้อ 5 (แยก mode อันตรายตาม role)
+
+`coworker/identity/policy.py` — สอง mode ที่ลดกำแพงอนุมัติถูกกั้นด้วย role และกั้นไม่เท่ากันเพราะมันไม่เหมือนกัน
+
+| mode | ใครเปลี่ยนได้ | เหตุผล |
+|---|---|---|
+| `bypass-approvals` | owner เท่านั้น | กำแพงปิดสนิท (เหลือแต่ hard floor ของ upstream) นี่คือสวิตช์ "ยอมรับทุกอย่างที่มันจะทำต่อจากนี้" |
+| `auto-approve` | owner, operator | กำแพงยังอยู่ มี LLM reviewer เคลียร์เคสง่าย และเปลี่ยนได้แค่ "ask → allow" ไม่มีทางเปลี่ยน "blocked → allow" คนยังตอบเคสยากอยู่ |
+| discuss, plan, interactive, custom | ใครก็ได้ | กำแพงเท่าเดิมหรือแน่นกว่า |
+
+**เคสที่ข้อนี้มีอยู่เพื่อมัน** — credential ที่ mint ให้ agent (role `worker`) เอาคนออกจาก loop ของตัวเองไม่ได้ ทั้ง `bypass-approvals` และ `auto-approve` มีเทสต์ตรึงไว้ตรง ๆ
+
+**ช่องโหว่เดิม** — `set_mode` ผ่าน websocket ที่ `app.py:2663` ใครถือ credential ก็สลับเป็น bypass ได้ ตอนนี้เช็ค role ก่อน ถ้าไม่ผ่านจะไม่เปลี่ยน mode ส่ง `mode_notice` กลับไปบอกว่าต้องใช้ role อะไร และ **บันทึก audit แถว `mode_refused` พร้อมชื่อคนที่พยายาม**
+
+ความพยายามที่ถูกปฏิเสธมีค่ามากกว่าครั้งที่สำเร็จ เพราะ mode ไม่ได้เปลี่ยน จึงไม่มีอย่างอื่นในร่องรอยที่บอกว่ามีคนพยายาม
+
+**`--mode` ตอน start process ไม่ได้กั้น** — คนที่รัน process คือเจ้าของเครื่อง การกั้นตรงนั้นไม่ได้ป้องกันอะไร ช่องโหว่จริงคือฝั่ง request ซึ่งปิดแล้ว
+
+**ปิดช่องว่างที่เจอระหว่างทาง** — `audit_autonomy_change`, `standing_rule_minted` และ `grant_refused` ใน `manager.py` เรียก `audit_store.append` ตรง ๆ ไม่ผ่าน sink ที่ประทับชื่อ แถวพวกนี้คือแถวที่ตอบคำถาม "ใครยกระดับ autonomy" และ "ใครออก standing rule" ซึ่งต้องมีชื่อมากที่สุด ตอนนี้ผ่าน sink หมดแล้ว
+
+**`policy.py` ไม่ import `coworker.permissions`** — เทียบ mode เป็น string ล้วน ชั้น identity จึงไม่ผูกกับชั้น permission ส่วนการแปลง `"auto"` เป็น `"bypass-approvals"` เกิดที่ `Mode()` ของ upstream ก่อนถึงเรา มีเทสต์ยืนยัน
+
 ## สถานะรวม
 
 | ข้อ | สถานะ |
@@ -219,11 +241,11 @@ audit.list(principal=UNATTRIBUTED)   # ช่องโหว่ของสา�
 | 2 — middleware resolve เป็น principal | เสร็จ (โหมด compat) |
 | 3 — สายตัวตนถึง audit | เสร็จ (เหลือส่วน `PermissionEngine` รอตัดสินใจ) |
 | 4 — audit ผูก actor | เสร็จ และต่อสายแล้ว |
-| 5 — แยก mode อันตรายตาม role | ยังไม่เริ่ม |
+| 5 — แยก mode อันตรายตาม role | เสร็จ |
 | 6 — test suite แยก | เสร็จ |
 | CLI ออก token | เสร็จ |
 
-**96 ผ่านใน `tests_anthovai/`** · ทั้ง repo **1,919 ผ่าน · 35 ล้ม** เท่ากับ baseline ไม่มี regression
+**115 ผ่านใน `tests_anthovai/`** · ทั้ง repo **1,938 ผ่าน · 35 ล้ม** เท่ากับ baseline ไม่มี regression
 
 ## ที่ยังไม่ได้ตรวจ
 

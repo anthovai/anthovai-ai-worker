@@ -14,6 +14,14 @@ from .model import (
     Principal,
     Role,
 )
+from .policy import (
+    MODE_AUTO_APPROVE,
+    MODE_BYPASS_APPROVALS,
+    PRIVILEGED_MODES,
+    is_privileged_mode,
+    may_use_mode,
+    mode_refusal,
+)
 from .request import (
     LEGACY_SIDECAR_PRINCIPAL,
     TOKEN_HEADER,
@@ -26,6 +34,12 @@ from .request import (
 from .tokens import PrincipalTokens
 
 __all__ = [
+    "MODE_AUTO_APPROVE",
+    "MODE_BYPASS_APPROVALS",
+    "PRIVILEGED_MODES",
+    "is_privileged_mode",
+    "may_use_mode",
+    "mode_refusal",
     "LEGACY_SIDECAR_PRINCIPAL",
     "TOKEN_HEADER",
     "credential_from_headers",
