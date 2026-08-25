@@ -279,7 +279,12 @@ export function Sidebar(props: Props) {
   // ungrouped list (Pinned + Recent). Flat stays the default even with Coworkers shipped
   // (UX-029 flips the flag for the picker, not the nav shape — the flat chronological
   // list default is the 2026-07-20 owner call). An explicit stored choice always wins.
-  const defaultLayout: "flat" | "grouped" = "flat";
+  // Anthovai: grouped, not flat. Upstream ships both shapes and defaults to the flat
+  // chronological list, which makes the conversation the unit you own. In a workforce
+  // product the worker is the unit and a conversation belongs to one — so the nav is the
+  // roster, with each worker's work nested under them. An explicit stored choice still
+  // wins; this only changes what a fresh install starts as.
+  const defaultLayout: "flat" | "grouped" = "grouped";
   const [layout, setLayout] = useState<"flat" | "grouped">(defaultLayout);
   // Sessions shown per group before "Show more" — Settings ▸ Appearance ▸ Sidebar.
   const [peek, setPeek] = useState(5);
@@ -1059,6 +1064,33 @@ export function Sidebar(props: Props) {
         </button>
       </div>
 
+      {/* Anthovai: Approvals is a permanent nav row, not a chip that appears once the
+          product has already parked something. A worker that stops to ask is the whole
+          promise of the product — the place those questions land has to be visible before
+          the first one arrives, or the user never learns it exists. Count is the same
+          cross-session attention total the chip carries. */}
+      <div className="px-2.5 mt-1">
+        <button
+          className={
+            "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] text-left hover:bg-chromeHover hover:text-ink " +
+            (props.inboxActive ? "text-ink bg-chromeHover" : "text-muted")
+          }
+          data-testid="nav-approvals"
+          aria-label={
+            totalAttention > 0 ? `Approvals — ${totalAttention} awaiting you` : "Approvals"
+          }
+          onClick={props.onOpenInbox}
+        >
+          <Icon name="inbox" size={15} className="shrink-0" />
+          <span className="flex-1">Approvals</span>
+          {totalAttention > 0 && (
+            <span className="rounded-full bg-accentSoft text-accent font-semibold px-2 py-0.5 text-[11px] shrink-0">
+              {totalAttention}
+            </span>
+          )}
+        </button>
+      </div>
+
       {/* Scroll area: Pinned band + the RECENT header (with group/filter control), then the body —
           grouped (per-persona accordion) or flat (chronological list). */}
       {/* UX-040 rhythm: clear air between the fixed nav block and the content bands. */}
@@ -1256,32 +1288,10 @@ export function Sidebar(props: Props) {
                 aria-hidden
               />
             )}
+            {/* Anthovai: the account-row Inbox chip is gone. Approvals is a permanent nav
+                row above, so the chip was a second door to the same place — and the one
+                that only appeared after the product had already parked something. */}
             <span className="flex-1" />
-            {inboxUnlocked && (
-              <span
-                className={
-                  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] shrink-0 cursor-pointer " +
-                  (totalAttention > 0
-                    ? "bg-accentSoft text-accent font-semibold"
-                    : "text-faint hover:text-ink")
-                }
-                data-testid="inbox-chip"
-                role="button"
-                aria-label={
-                  totalAttention > 0 ? `Inbox — ${totalAttention} items need you` : "Inbox"
-                }
-                title={totalAttention > 0 ? `Inbox — ${totalAttention} items need you` : "Inbox"}
-                onClick={(e) => {
-                  // The chip goes STRAIGHT to Inbox — the menu is the row's target, not the chip's.
-                  e.stopPropagation();
-                  setAppMenuOpen(false);
-                  props.onOpenInbox();
-                }}
-              >
-                <Icon name="inbox" size={13} />
-                {totalAttention > 0 ? totalAttention : null}
-              </span>
-            )}
             <Icon
               name="chevronDown"
               size={14}

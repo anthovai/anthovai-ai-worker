@@ -3393,9 +3393,16 @@ class SessionManager:
         return {"ok": True, "surfaces": self._surfaces()}
 
     def _nav_layout(self) -> str:
-        """Sidebar layout: ``"flat"`` (default) or ``"grouped"`` (by persona). Persisted in
-        prefs (UI-REFRESH §7)."""
-        return "grouped" if self._prefs.get("nav_layout") == "grouped" else "flat"
+        """Sidebar layout: ``"grouped"`` (by worker, the Anthovai default) or ``"flat"``.
+        Persisted in prefs (UI-REFRESH §7).
+
+        Upstream defaults to flat — a chronological list of conversations, which makes the
+        conversation the unit you own. In a workforce product the worker is the unit, so a
+        fresh install starts grouped. Only an explicit stored ``"flat"`` overrides it; the
+        old code returned a hard ``"flat"`` for anything that was not ``"grouped"``, which
+        meant the client could never apply a default of its own.
+        """
+        return "flat" if self._prefs.get("nav_layout") == "flat" else "grouped"
 
     def set_nav_layout(self, nav_layout: str) -> dict[str, Any]:
         """Set + persist the sidebar layout. Unknown values fall back to ``"flat"``."""
