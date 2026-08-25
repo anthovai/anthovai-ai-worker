@@ -8,7 +8,6 @@ import {
   getCloudStatus,
   getPersonas,
   getSettings,
-  INBOX_UNLOCK,
   PERSONAS_CHANGED,
   setNavLayout,
   type Automation,
@@ -176,26 +175,15 @@ export function Sidebar(props: Props) {
   // The account row (§26): cloud sign-in status drives the avatar/name/dot; refreshed on
   // focus and whenever the menu opens (sign-in completes out-of-band in the browser).
   const [cloud, setCloud] = useState<CloudStatus | null>(null);
-  // Inbox chip sticky unlock (§26): absent until the product first parks an item (or a
-  // session first goes Unattended), then permanent. Per-device, like nav collapse.
-  const [inboxUnlocked, setInboxUnlocked] = useState(
-    () => localStorage.getItem("ocw:inbox-unlocked") === "1",
-  );
   const refreshCloud = () => getCloudStatus().then(setCloud).catch(() => {});
   useEffect(() => {
     refreshCloud();
     const onFocus = () => refreshCloud();
     window.addEventListener("focus", onFocus);
     window.addEventListener(CLOUD_CHANGED, onFocus);
-    const unlock = () => {
-      localStorage.setItem("ocw:inbox-unlocked", "1");
-      setInboxUnlocked(true);
-    };
-    window.addEventListener(INBOX_UNLOCK, unlock);
     return () => {
       window.removeEventListener("focus", onFocus);
       window.removeEventListener(CLOUD_CHANGED, onFocus);
-      window.removeEventListener(INBOX_UNLOCK, unlock);
     };
   }, []);
   // UX-023: automations feed the nav row's badge + the Scheduled band. The 15s poll
@@ -395,15 +383,6 @@ export function Sidebar(props: Props) {
     else if (s.liveness === "sleeping" && liveByPersona.get(s.agent) !== "working")
       liveByPersona.set(s.agent, "sleeping");
   }
-
-  // First pending item ever observed → the inbox chip unlocks and stays (§26 sticky unlock).
-  useEffect(() => {
-    if (totalAttention > 0 && !inboxUnlocked) {
-      localStorage.setItem("ocw:inbox-unlocked", "1");
-      setInboxUnlocked(true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [totalAttention]);
 
   // Body data is keyed to the BROWSED persona (only one body renders at a time). Pinned sessions are
   // EXCLUDED here: they live in the cross-persona Pinned band only, so they don't repeat inside the
