@@ -67,7 +67,7 @@ def test_agents_and_memory_rest(tmp_path):
     assert names[0] == "cowork"
     assert set(names) == {
         "cowork", "security", "cloud-posture", "dep-audit",
-        "anthovai-operations",  # this fork ships its own worker
+        "anthovai-operations", "anthovai-client", "anthovai-strategy",  # this fork ships its own workers
     }
     assert "skills" in client.get("/v1/skills").json()  # catalog (may be empty)
 
