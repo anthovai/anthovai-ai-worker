@@ -121,17 +121,48 @@ describe("The installed-jobs list is a card grid, not flat rows", () => {
     return patches;
   }
 
-  it("renders each job as a card with its worker and schedule, not a Paused/next/runs row", async () => {
+  it("dresses a template-matched job in the template's clean card, worker from the real agent", async () => {
     stubWithTasks();
     render(<ScheduledView onOpenRun={() => {}} onRunNow={() => {}} />);
 
     const card = await screen.findByTestId("sched-card-t-hr");
-    expect(card.textContent).toContain("Screen new applications.");
-    expect(card.textContent).toContain("Anthovai Operations");
-    expect(card.textContent).toContain("Paused");
-    // The old flat-row noise is gone: no "next —" for a paused job, no "0 runs".
+    // Short display title + human blurb from the template — never raw instructions.
+    expect(card.textContent).toContain("Applicant screening");
+    expect(card.textContent).toContain("screened against the role's real requirements");
+    expect(card.textContent).not.toContain("Screen new applications.");
+    // The worker chip reflects the job's ACTUAL agent (this one was rebound to
+    // Operations), stripped of the brand prefix — not the template's default worker.
+    expect(card.textContent).toContain("Operations · Weekdays 09:00");
+    // The old flat-row noise stays gone: no "next —", no "0 runs", no "Paused · …".
     expect(card.textContent).not.toContain("next —");
     expect(card.textContent).not.toContain("0 runs");
+  });
+
+  it("a custom job (no template match) falls back to its own title and instructions", async () => {
+    const patches: { url: string; body: any }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.includes("/v1/personas")) return { ok: true, json: async () => PERSONAS } as Response;
+        if (url.includes("/v1/automations")) {
+          return {
+            ok: true,
+            json: async () => ({
+              tasks: [
+                { id: "t-x", title: "My own thing", instructions: "Do the custom thing.", agent: "cowork", enabled: true, schedule: "Daily 06:00", next_run: 1790000000, last_run: null, last_status: null, run_count: 0, notify_on_completion: false, workspace: "", always_allowed: [] },
+              ],
+            }),
+          } as Response;
+        }
+        return { ok: true, json: async () => ({}) } as Response;
+      }),
+    );
+    render(<ScheduledView onOpenRun={() => {}} onRunNow={() => {}} />);
+
+    const card = await screen.findByTestId("sched-card-t-x");
+    expect(card.textContent).toContain("My own thing");
+    expect(card.textContent).toContain("Do the custom thing.");
+    expect(card.textContent).toContain("Coworker · Daily 06:00");
   });
 
   it("arms a paused job straight from the card", async () => {

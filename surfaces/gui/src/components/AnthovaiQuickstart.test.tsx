@@ -84,23 +84,22 @@ describe("The department template grid", () => {
   });
 
   it("uses the exact titles the roster script uses, so the two never duplicate", async () => {
-    // The contract with anthovai/setup_automations.py: match-by-title. If a card's
-    // title drifts, installing from both surfaces creates twins silently.
-    stubFetch();
-    mount();
+    // The contract with anthovai/setup_automations.py: match-by-title. The cards
+    // RENDER short display names, but the create payload and the lookup key stay
+    // the full titles — if one drifts, installing from both surfaces creates twins.
+    const { TEMPLATE_BY_TITLE } = await import("./AnthovaiQuickstart");
 
-    const expected = [
-      "Sales: morning lead & follow-up sweep",
-      "Admin: daily operations brief",
-      "Marketing: weekly content plan",
-      "HR: applicant screening sweep",
-      "Support: bug report triage",
-      "Finance: receivables & deadline check",
-      "Strategy: Friday pipeline & capacity report",
-    ];
-    for (const title of expected) {
-      expect(screen.getByText(title)).toBeTruthy();
-    }
+    expect(Object.keys(TEMPLATE_BY_TITLE).sort()).toEqual(
+      [
+        "Sales: morning lead & follow-up sweep",
+        "Admin: daily operations brief",
+        "Marketing: weekly content plan",
+        "HR: applicant screening sweep",
+        "Support: bug report triage",
+        "Finance: receivables & deadline check",
+        "Strategy: Friday pipeline & capacity report",
+      ].sort(),
+    );
   });
 });
 

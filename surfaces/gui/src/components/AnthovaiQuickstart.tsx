@@ -19,7 +19,8 @@ interface DeptTemplate {
   key: string;
   agent: string;
   worker: string; // display name on the card — who runs this
-  title: string;
+  title: string; // the job-matching key (identical to setup_automations.py)
+  display: string; // short card title, reference-style ("Lead & follow-up sweep")
   blurb: string;
   cadence: string;
   cron: string;
@@ -33,6 +34,7 @@ const TEMPLATES: DeptTemplate[] = [
     agent: "anthovai-client",
     worker: "Client Worker",
     title: "Sales: morning lead & follow-up sweep",
+    display: "Lead & follow-up sweep",
     blurb: "New inquiries answered per your FAQ rules, stalled leads flagged with a follow-up.",
     cadence: "Weekdays 09:00",
     cron: "0 9 * * 1-5",
@@ -52,6 +54,7 @@ const TEMPLATES: DeptTemplate[] = [
     agent: "anthovai-operations",
     worker: "Operations Worker",
     title: "Admin: daily operations brief",
+    display: "Daily operations brief",
     blurb: "What arrived, what's overdue, what needs a decision — before the day starts.",
     cadence: "Weekdays 08:00",
     cron: "0 8 * * 1-5",
@@ -71,6 +74,7 @@ const TEMPLATES: DeptTemplate[] = [
     agent: "anthovai-marketing",
     worker: "Marketing Worker",
     title: "Marketing: weekly content plan",
+    display: "Weekly content plan",
     blurb: "Next week's posts drafted per channel; empty calendar slots flagged.",
     cadence: "Mondays 10:00",
     cron: "0 10 * * 1",
@@ -90,6 +94,7 @@ const TEMPLATES: DeptTemplate[] = [
     agent: "anthovai-hr",
     worker: "HR Worker",
     title: "HR: applicant screening sweep",
+    display: "Applicant screening",
     blurb: "New applications screened against the role's real requirements, with evidence.",
     cadence: "Weekdays 09:00",
     cron: "0 9 * * 1-5",
@@ -109,6 +114,7 @@ const TEMPLATES: DeptTemplate[] = [
     agent: "anthovai-support",
     worker: "Support Worker",
     title: "Support: bug report triage",
+    display: "Bug report triage",
     blurb: "Every report taken to severity, diagnosis, and a proposed fix — twice a day.",
     cadence: "Weekdays 08:00 & 13:00",
     cron: "0 8,13 * * 1-5",
@@ -128,6 +134,7 @@ const TEMPLATES: DeptTemplate[] = [
     agent: "anthovai-finance",
     worker: "Finance Worker",
     title: "Finance: receivables & deadline check",
+    display: "Receivables & deadlines",
     blurb: "Overdue invoices flagged with drafted reminders; Thai filing deadlines surfaced.",
     cadence: "Mondays 09:00",
     cron: "0 9 * * 1",
@@ -147,6 +154,7 @@ const TEMPLATES: DeptTemplate[] = [
     agent: "anthovai-strategy",
     worker: "Strategy Worker",
     title: "Strategy: Friday pipeline & capacity report",
+    display: "Friday strategy report",
     blurb: "The week's numbers, the one decision to make next week, and its risk.",
     cadence: "Fridays 17:00",
     cron: "0 17 * * 5",
@@ -159,6 +167,13 @@ const TEMPLATES: DeptTemplate[] = [
       + "End with the decision line and its risk.",
   },
 ];
+
+// Installed jobs (ScheduledView) dress themselves from this: matched by title —
+// the same key setup_automations.py uses — a job gets its template's short name,
+// human blurb, cadence, and connector dots instead of raw instruction text.
+export const TEMPLATE_BY_TITLE: Record<string, DeptTemplate> = Object.fromEntries(
+  TEMPLATES.map((t) => [t.title, t]),
+);
 
 export function AnthovaiQuickstart({
   busy,
@@ -204,7 +219,7 @@ export function AnthovaiQuickstart({
               }
               onClick={() => !installed && setPickedKey(t.key === pickedKey ? null : t.key)}
             >
-              <span className="text-[13px] font-semibold">{t.title}</span>
+              <span className="text-[13px] font-semibold">{t.display}</span>
               <span className="text-[12px] text-muted leading-relaxed flex-1">{t.blurb}</span>
               <span className="flex items-center gap-1.5 mt-1">
                 {t.conns.map(({ name }) => {

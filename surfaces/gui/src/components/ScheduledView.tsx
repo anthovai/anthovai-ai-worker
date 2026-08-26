@@ -4,6 +4,7 @@ import {
   deleteAutomation,
   getAutomation,
   getAutomations,
+  getConnectors,
   getPersonas,
   markAutomationSeen,
   announceAutomationsChanged,
@@ -15,7 +16,8 @@ import {
 import { Icon } from "./Icon";
 import { PanelHead } from "./IntegrationsView";
 // Anthovai: the department templates lead; upstream's generic quickstart returns below.
-import { AnthovaiQuickstart } from "./AnthovaiQuickstart";
+import { AnthovaiQuickstart, TEMPLATE_BY_TITLE } from "./AnthovaiQuickstart";
+import { ConnectorBadge } from "../connectors/ConnectorIcon";
 import { AutomationQuickstart } from "./AutomationQuickstart";
 
 // Shared utility strings (the §28 page shell — mirrors IntegrationsView's constants).
@@ -94,13 +96,24 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId, onOpenIntegr
     getPersonas()
       .then((all) => {
         const map: Record<string, string> = {};
-        for (const p of all) map[p.id] = p.name.replace(/\s*worker$/i, "").trim() || p.name;
+        // \s+ not \s*: 'Anthovai HR Worker' -> 'Anthovai HR', but 'Coworker' must
+        // stay whole — the lazier regex chopped it to 'Co'.
+        for (const p of all) map[p.id] = p.name.replace(/\s+worker$/i, "").trim() || p.name;
         setPersonaNames(map);
       })
       .catch(() => {});
   }, []);
   const workerName = (agent?: string) =>
     (agent && personaNames[agent]) || (agent === "cowork" || !agent ? "Coworker" : agent);
+  // The chip drops the brand prefix — the card is inside our app, "HR" says it all.
+  const workerChip = (agent?: string) => workerName(agent).replace(/^Anthovai\s+/i, "");
+
+  // Connector state drives the job cards' dots (brand = connected, gray = not).
+  const [connectors, setConnectors] = useState<{ name: string; title: string; connected: boolean }[]>([]);
+  useEffect(() => {
+    getConnectors().then((c) => setConnectors(c as any)).catch(() => {});
+  }, []);
+  const connState = (name: string) => connectors.find((c) => c.name === name);
 
   // Arm/pause straight from the card — seven freshly installed paused jobs should not
   // need seven trips into the detail page to switch on.
@@ -218,46 +231,77 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId, onOpenIntegr
               data-testid={`sched-card-${t.id}`}
               onClick={() => setOpenId(t.id)}
             >
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-[13px] font-semibold">{t.title}</span>
-                <button
-                  className="sched-card-del shrink-0"
-                  title="Delete automation"
-                  aria-label={`Delete ${t.title}`}
-                  onClick={async (e) => {
-                    e.stopPropagation();
-                    await deleteAutomation(t.id);
-                    refresh();
-                  }}
-                >
-                  <Icon name="trash" size={14} />
-                </button>
-              </div>
-              <span className="text-[12px] text-muted leading-relaxed flex-1 line-clamp-2">
-                {t.instructions}
-              </span>
-              <div className="flex items-center gap-1.5 mt-1 text-[11px] text-faint min-w-0">
-                <span className="truncate">
-                  {workerName(t.agent)} · {t.enabled ? t.schedule : "Paused"}
-                  {t.enabled && t.next_run ? ` · next ${fmt(t.next_run)}` : ""}
-                  {t.run_count > 0 ? ` · ${t.run_count} run${t.run_count === 1 ? "" : "s"}` : ""}
-                </span>
-                <button
-                  className={
-                    "ml-auto shrink-0 text-[11px] px-2 py-0.5 rounded-full border " +
-                    (t.enabled
-                      ? "border-line text-muted hover:text-ink hover:border-lineStrong"
-                      : "border-accent text-accent hover:bg-accentSoft")
-                  }
-                  data-testid={`sched-toggle-${t.id}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void toggle(t);
-                  }}
-                >
-                  {t.enabled ? "Pause" : "Enable"}
-                </button>
-              </div>
+              {/* Template-matched jobs (by title, the setup_automations.py key) dress in
+                  the template's short name, human blurb, cadence, and connector dots —
+                  never raw instruction text cut mid-sentence. Custom jobs fall back to
+                  their own title/instructions/schedule. */}
+              {(() => {
+                const tpl = TEMPLATE_BY_TITLE[t.title];
+                const heading = tpl?.display || t.title;
+                const blurb = tpl?.blurb || t.instructions;
+                const cadence = tpl?.cadence || t.schedule;
+                const conns = tpl?.conns || [];
+                return (
+                  <>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-[13px] font-semibold">{heading}</span>
+                      <button
+                        className="sched-card-del shrink-0"
+                        title="Delete automation"
+                        aria-label={`Delete ${t.title}`}
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          await deleteAutomation(t.id);
+                          refresh();
+                        }}
+                      >
+                        <Icon name="trash" size={14} />
+                      </button>
+                    </div>
+                    <span className="text-[12px] text-muted leading-relaxed flex-1 line-clamp-2">
+                      {blurb}
+                    </span>
+                    <div className="flex items-center gap-1.5 mt-1 min-w-0">
+                      {conns.map(({ name }) => {
+                        const cs = connState(name);
+                        const on = !!cs?.connected;
+                        return (
+                          <span
+                            key={name}
+                            title={`${cs?.title || name} — ${on ? "connected" : "not connected yet"}`}
+                            style={on ? undefined : { filter: "grayscale(1)", opacity: 0.55 }}
+                          >
+                            {cs ? (
+                              <ConnectorBadge connector={cs as any} size={16} title={cs.title} />
+                            ) : (
+                              <span className="inline-block w-4 h-4 rounded-full border border-line2" />
+                            )}
+                          </span>
+                        );
+                      })}
+                      <span className="text-[11px] text-faint truncate">
+                        {workerChip(t.agent)} · {cadence}
+                        {t.run_count > 0 ? ` · ${t.run_count} run${t.run_count === 1 ? "" : "s"}` : ""}
+                      </span>
+                      <button
+                        className={
+                          "ml-auto shrink-0 text-[11px] px-2 py-0.5 rounded-full border " +
+                          (t.enabled
+                            ? "border-line text-muted hover:text-ink hover:border-lineStrong"
+                            : "border-accent text-accent hover:bg-accentSoft")
+                        }
+                        data-testid={`sched-toggle-${t.id}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void toggle(t);
+                        }}
+                      >
+                        {t.enabled ? "Pause" : "Enable"}
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           ))}
         </div>
