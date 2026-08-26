@@ -1075,6 +1075,8 @@ export interface Persona {
   enabled: boolean;
   surfaced: boolean;
   default: boolean;
+  // Anthovai: may this worker carry a scheduled automation? (Red Team: false)
+  scheduling?: boolean;
   // Distribution flag (ships:false = internal builds only) + settings-page group.
   ships?: boolean;
   group?: string; // "general" | "security"
@@ -2018,6 +2020,8 @@ export async function markAutomationSeen(id: string): Promise<{ ok: boolean }> {
 export async function createAutomation(payload: {
   title: string;
   instructions: string;
+  // Anthovai: which worker runs this job. Omitted -> the generic coworker.
+  agent?: string;
   cron?: string;
   fire_at?: string;
   timezone?: string;

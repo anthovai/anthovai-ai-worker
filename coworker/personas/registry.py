@@ -336,6 +336,10 @@ class PersonaRegistry:
                 "enabled": self.is_enabled(e.id),
                 "surfaced": self.is_surfaced(e.id),
                 "default": e.id == self.default_id(),
+                # Anthovai: the automation form filters its worker picker on this —
+                # offering a scheduling:false persona there invites a create the
+                # server will refuse.
+                "scheduling": e.scheduling,
                 "ships": e.ships,
                 "group": e.group,
                 "version": e.manifest.version if e.manifest else "",

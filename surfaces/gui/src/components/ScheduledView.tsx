@@ -4,11 +4,13 @@ import {
   deleteAutomation,
   getAutomation,
   getAutomations,
+  getPersonas,
   markAutomationSeen,
   announceAutomationsChanged,
   updateAutomation,
   type Automation,
   type AutomationRun,
+  type Persona,
 } from "../api";
 import { Icon } from "./Icon";
 import { PanelHead } from "./IntegrationsView";
@@ -87,6 +89,7 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId }: Props) {
   const create = async (payload: {
     title: string;
     instructions: string;
+    agent?: string;
     cron?: string;
     permissions?: { tool: string; target: string; access: "read" | "write" }[];
   }) => {
@@ -203,12 +206,22 @@ function NewAutomationForm({
 }: {
   busy: boolean;
   onCancel: () => void;
-  onCreate: (p: { title: string; instructions: string; cron?: string }) => void;
+  onCreate: (p: { title: string; instructions: string; agent?: string; cron?: string }) => void;
 }) {
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
   const [time, setTime] = useState("09:00");
   const [freq, setFreq] = useState("daily");
+  // Anthovai: a standing job belongs to a worker. Only workers that can carry a
+  // schedule are offered — the server refuses scheduling:false personas (Red Team),
+  // and a picker that offers what the submit will reject is a trap.
+  const [agent, setAgent] = useState("cowork");
+  const [workers, setWorkers] = useState<Persona[]>([]);
+  useEffect(() => {
+    getPersonas()
+      .then((all) => setWorkers(all.filter((p) => p.enabled && p.surfaced && p.scheduling !== false)))
+      .catch(() => {});
+  }, []);
 
   const valid = title.trim() && instructions.trim();
 
@@ -230,6 +243,22 @@ function NewAutomationForm({
         onChange={(e) => setInstructions(e.target.value)}
       />
       <div className="tmpl-sched">
+        <label className="tmpl-field">
+          <span>Run as</span>
+          <select
+            className="tmpl-input tmpl-select"
+            data-testid="automation-agent"
+            value={agent}
+            onChange={(e) => setAgent(e.target.value)}
+          >
+            {workers.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+            {workers.length === 0 && <option value="cowork">Coworker</option>}
+          </select>
+        </label>
         <label className="tmpl-field">
           <span>At</span>
           <input
@@ -260,6 +289,7 @@ function NewAutomationForm({
             onCreate({
               title: title.trim(),
               instructions: instructions.trim(),
+              agent,
               cron: toCron(time, freq),
             })
           }
