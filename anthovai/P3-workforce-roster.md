@@ -1,6 +1,6 @@
 # P3 — Workforce roster: running the company, not just a task
 
-สถานะ: 3 worker หลักครบตามที่ priority ไว้ · เทสต์โครงสร้างครบ · ยังไม่ต่อ connector จริง · 25 ส.ค. 2026
+สถานะ: 8 worker ครบทุกฝ่าย · standing-job roster ติดตั้งแล้ว (ปิดสวิตช์) · ยังไม่ต่อ connector จริง · อัปเดต 26 ส.ค. 2026
 
 ## ขอบเขตที่ตกลงกันไว้
 
@@ -16,6 +16,10 @@ Priority ที่เลือกไว้ (จากสิ่งที่กิ
 | **Anthovai Client Worker** | หาลูกค้าใหม่ + ดูแลลูกค้าเก่า | files, search, todo | ✅ | gmail, hubspot, slack | **เฉพาะคำถามที่ตรง `faq.md`** เท่านั้น ที่เหลือรออนุมัติทั้งหมด |
 | **Anthovai Strategy Worker** | วางแผน/กลยุทธ์จากข้อมูลจริง | files, search, todo | ❌ (ไม่มี tool ส่งข้อความเลย) | google_drive, notion | ไม่มีอะไรออกนอกบริษัทได้ตั้งแต่ระดับ tool |
 | **Anthovai Red Team Worker** | หาช่องโหว่/จุดพลาดในแผนหรือ proposal ก่อนจะใช้จริง | files, search, todo | ❌ | ไม่มี connector เลย | เขียนแค่รายงาน ไม่มีทางออกนอกบริษัทตั้งแต่ระดับ manifest |
+| **Anthovai Marketing Worker** | ปฏิทินคอนเทนต์ + ร่างโพสต์ทุกช่องทางไทย | files, search, todo | ✅ | facebook, instagram (+line, tiktok) | ร่างทุกโพสต์ **คนกดโพสต์เอง** ห้ามแต่งรีวิว/ตัวเลข ห้ามใช้รูป/ชื่อลูกค้าโดยไม่มี consent |
+| **Anthovai HR Worker** | คัดกรองใบสมัคร นัดสัมภาษณ์ onboarding checklist | files, search, todo | ✅ | gmail, google_calendar, google_drive | คัดกรองตาม requirement ที่เขียนไว้เท่านั้น การตัดสินใจเรื่องคน/เงินเดือน/สัญญาเป็นของคนเสมอ **PDPA: ห้ามลอกข้อมูลส่วนตัวผู้สมัครเข้า summary** |
+| **Anthovai Support Worker** | triage บั๊กของงานที่ส่งมอบแล้ว: reproduce → วินิจฉัย → เสนอ fix | files, search, todo | ✅ | gmail, linear (+github, slack) | วินิจฉัย+เขียน patch เสนอ **founder เป็นคน apply/deploy** แยก diagnosis จาก hypothesis ชัด rate severity ทุกเคส |
+| **Anthovai Finance Worker** | invoice, ลูกหนี้, จัดหมวดค่าใช้จ่าย, ปฏิทินภาษี (ภ.พ.30, ภ.ง.ด.3/53) | files, search, todo | ✅ | gmail, google_drive (+quickbooks) | ไม่จ่าย ไม่ส่ง ไม่ mark paid โดยไม่มีหลักฐาน supplier เปลี่ยนบัญชี = red flag ต้อง verify นอกอีเมล |
 
 ### ที่มาของ Red Team Worker
 
@@ -70,9 +74,25 @@ Priority ที่เลือกไว้ (จากสิ่งที่กิ
 
 เมื่อจะต่อจริง: เพิ่ม tool defs + sender + (สำหรับขาเข้า) webhook listener โดย descriptor เดิมไม่ต้องแก้ แล้วพลิก `two_way=True`
 
+## Standing-job roster — ติดตั้งแล้ว ปิดสวิตช์ไว้
+
+`anthovai/setup_automations.py` ติดตั้งงานประจำ 7 ตัว (idempotent — รันซ้ำได้ ติดตั้งเฉพาะที่หาย) ทุกตัว **enabled=False**: โผล่ครบในหน้า Automations แต่ไม่มีอะไรรันจนกว่าจะกดเปิดทีละตัวตอน data source ของมันพร้อม เพราะงานที่รันตอนตี 8 กับ workspace เปล่าคือการเผา quota ฟรี
+
+| เวลา (Asia/Bangkok) | Worker | งาน |
+|---|---|---|
+| จ–ศ 08:00 | Operations | Admin: daily operations brief |
+| จ–ศ 08:00, 13:00 | Support | Bug report triage (วันละสองรอบ) |
+| จ–ศ 09:00 | Client | Sales: morning lead & follow-up sweep |
+| จ–ศ 09:00 | HR | Applicant screening sweep |
+| จ 09:00 | Finance | Receivables & deadline check |
+| จ 10:00 | Marketing | Weekly content plan |
+| ศ 17:00 | Strategy | Friday pipeline & capacity report |
+
+ทุก instruction จบด้วยคำสั่งให้สรุปแบบคนอ่านได้ (มีเทสต์บังคับ) เพราะงานอัตโนมัติที่ไม่มีใครอ่านผลแยกไม่ออกจากงานที่ไม่ได้รัน ยืนยันบน API จริงแล้วว่าทั้ง 7 ผูก worker ถูกตัวและปิดอยู่
+
 ## ที่ยังไม่ทำ — ตั้งใจเลื่อนไว้ ไม่ใช่ลืม
 
 - **ยังไม่ต่อ connector จริงสักตัว** (Gmail/HubSpot/Slack/Drive/Notion และช่องทางไทยทั้ง 4) — worker มีสมองแต่ยังไม่มีมือ ตามที่สั่งไว้ให้ "ลองระบบก่อน" ช่องทางไทยมีการ์ด+validator แล้ว เหลือ tool ส่ง/รับจริง
 - **P2 ข้อ 3 ครึ่งหลัง** (ส่ง principal เข้า `PermissionEngine` เพื่อให้ standing rule ผูกกับคน ไม่ใช่ผูกกับ session) — ยังไม่ทำ เพราะทุกวันนี้หนึ่ง session ผูกกับหนึ่ง principal อยู่แล้ว (bind ตอน socket connect) ความเสี่ยงที่ standing rule ของคนหนึ่งไปมีผลกับอีกคนจะเกิดจริงก็ต่อเมื่อมี session แบบหลายคนร่วมกัน (feature `coworker/teams/` ของ upstream) ซึ่งยังไม่ได้เปิดใช้ในเวอร์ชันนี้ — เลื่อนไว้จนกว่าจะต้องใช้จริง
-- **HR Worker, Marketing Worker** — ไม่ได้อยู่ใน priority รอบนี้ เลื่อนไว้ตอนขยายทีม
+- ~~HR Worker, Marketing Worker~~ — สร้างแล้วพร้อม Support/Finance (26 ส.ค.) ตามคำสั่งขยาย roster ให้ครบทุกฝ่าย
 - **CLI/UI จัดการ `faq.md`** — ตอนนี้แก้ไฟล์ตรง ๆ พอสำหรับจำนวนน้อย

@@ -13,7 +13,10 @@ import pytest
 
 from coworker.personas.registry import get_registry
 
-BUSINESS_PERSONAS = ("anthovai-operations", "anthovai-client", "anthovai-strategy")
+BUSINESS_PERSONAS = (
+    "anthovai-operations", "anthovai-client", "anthovai-strategy",
+    "anthovai-marketing", "anthovai-hr", "anthovai-support", "anthovai-finance",
+)
 # The full roster, including the advisory worker: it has no connectors to recommend
 # and no messaging, by design, so it fails the "recommends something" check below and
 # is tested on its own instead.
@@ -76,7 +79,13 @@ def test_the_strategy_worker_recommends_no_messaging_connector(registry):
     assert not (set(manifest.connectors) & messaging_connectors)
 
 
-@pytest.mark.parametrize("persona_id", ("anthovai-operations", "anthovai-client"))
+@pytest.mark.parametrize(
+    "persona_id",
+    (
+        "anthovai-operations", "anthovai-client",
+        "anthovai-marketing", "anthovai-hr", "anthovai-support", "anthovai-finance",
+    ),
+)
 def test_client_facing_workers_can_message(registry, persona_id):
     """The two workers whose job requires reaching people — operations reports out,
     client handles leads and existing clients — both declare messaging capability."""

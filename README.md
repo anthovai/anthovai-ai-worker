@@ -22,6 +22,10 @@ remote; our layer is written to merge cleanly against it.
 | **Operations** | Recurring office work — read, check, summarise, report | Drafts only; sending waits for a person |
 | **Client** | Find and qualify leads, keep existing clients answered | Auto-send **only** for founder-approved FAQ entries (`faq.md`); everything else waits |
 | **Strategy** | Turn pipeline / finance / delivery state into a decidable plan | No — no messaging capability at all |
+| **Marketing** | Content calendar and post drafts for FB/IG/LINE/TikTok | Drafts only; a person publishes |
+| **HR** | Screen applicants, coordinate interviews, prep onboarding | Drafts only; people decisions stay with people |
+| **Support** | Triage delivered-project bugs to a diagnosis and proposed fix | Drafts only; the founder ships the fix |
+| **Finance** | Invoices, receivables, expense categorization, Thai tax calendar | Drafts only; every baht that moves is a human decision |
 | **Red Team** | Adversarially review the other workers' plans before use | No — no connectors, no messaging, no scheduling |
 
 Every worker starts in interactive mode, holds no shell/git access, and cannot
