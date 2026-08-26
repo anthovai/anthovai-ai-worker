@@ -14,8 +14,9 @@ import {
 } from "../api";
 import { Icon } from "./Icon";
 import { PanelHead } from "./IntegrationsView";
-// Anthovai: our department templates replace upstream's dev-team quickstart.
+// Anthovai: the department templates lead; upstream's generic quickstart returns below.
 import { AnthovaiQuickstart } from "./AnthovaiQuickstart";
+import { AutomationQuickstart } from "./AutomationQuickstart";
 
 // Shared utility strings (the §28 page shell — mirrors IntegrationsView's constants).
 const CARD = "rounded-xl2 border border-line bg-panel";
@@ -64,9 +65,11 @@ interface Props {
   onRunNow: (taskId: string, title?: string) => void;
   // Open directly on a task's detail (set by the run banner's "Back to runs").
   initialOpenId?: string | null;
+  // Anthovai: the department cards' "Set up ›" rows jump to the Connectors surface.
+  onOpenIntegrations?: () => void;
 }
 
-export function ScheduledView({ onOpenRun, onRunNow, initialOpenId }: Props) {
+export function ScheduledView({ onOpenRun, onRunNow, initialOpenId, onOpenIntegrations }: Props) {
   const [tasks, setTasks] = useState<Automation[]>([]);
   const [openId, setOpenId] = useState<string | null>(initialOpenId ?? null);
   const [showForm, setShowForm] = useState(false);
@@ -179,11 +182,18 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId }: Props) {
           each bound to its worker; picking one expands the configure card. Already-installed
           jobs (matched by title, same rule as setup_automations.py) render as "Installed". */}
       {(empty || showForm) && (
-        <AnthovaiQuickstart
-          busy={busy !== null}
-          onCreate={create}
-          existingTitles={new Set(tasks.map((t) => t.title))}
-        />
+        <>
+          <AnthovaiQuickstart
+            busy={busy !== null}
+            onCreate={create}
+            existingTitles={new Set(tasks.map((t) => t.title))}
+            onOpenIntegrations={onOpenIntegrations}
+          />
+          {/* Upstream's generic templates (GitHub digest, Morning brief, …) below the
+              departments — restored by owner ask 2026-08-26; their configure card keeps
+              its full connect flows. */}
+          <AutomationQuickstart busy={busy !== null} onCreate={create} />
+        </>
       )}
 
       {empty ? (

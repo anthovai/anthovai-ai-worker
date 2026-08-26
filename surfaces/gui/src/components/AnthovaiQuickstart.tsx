@@ -23,7 +23,7 @@ interface DeptTemplate {
   blurb: string;
   cadence: string;
   cron: string;
-  conns: string[]; // connector dots; [] = no connections needed
+  conns: { name: string; why: string }[]; // dots + the configure card's recommend rows
   instructions: string;
 }
 
@@ -36,7 +36,11 @@ const TEMPLATES: DeptTemplate[] = [
     blurb: "New inquiries answered per your FAQ rules, stalled leads flagged with a follow-up.",
     cadence: "Weekdays 09:00",
     cron: "0 9 * * 1-5",
-    conns: ["gmail", "hubspot", "line"],
+    conns: [
+      { name: "gmail", why: "read inbound leads and existing-client threads" },
+      { name: "hubspot", why: "track every lead's stage in the pipeline" },
+      { name: "line", why: "the channel Thai clients actually message on" },
+    ],
     instructions:
       "Review the lead pipeline and inbound inquiries. Flag every lead with no "
       + "activity for 3+ days with a suggested follow-up, draft replies for new "
@@ -51,7 +55,11 @@ const TEMPLATES: DeptTemplate[] = [
     blurb: "What arrived, what's overdue, what needs a decision — before the day starts.",
     cadence: "Weekdays 08:00",
     cron: "0 8 * * 1-5",
-    conns: ["gmail", "google_drive", "slack"],
+    conns: [
+      { name: "gmail", why: "read what arrived overnight" },
+      { name: "google_drive", why: "read the task lists and project notes" },
+      { name: "slack", why: "post the brief where you'll see it" },
+    ],
     instructions:
       "Read the workspace's operational files (inbox log, task lists, project "
       + "notes). Produce today's brief: what arrived, what is overdue, what "
@@ -66,7 +74,11 @@ const TEMPLATES: DeptTemplate[] = [
     blurb: "Next week's posts drafted per channel; empty calendar slots flagged.",
     cadence: "Mondays 10:00",
     cron: "0 10 * * 1",
-    conns: ["facebook", "instagram", "line"],
+    conns: [
+      { name: "facebook", why: "draft page posts and read what performed" },
+      { name: "instagram", why: "draft captions and read reach" },
+      { name: "line", why: "draft OA broadcasts" },
+    ],
     instructions:
       "Review the content calendar and last week's performance data in the "
       + "workspace. Draft next week's posts for each active channel (Facebook, "
@@ -81,7 +93,10 @@ const TEMPLATES: DeptTemplate[] = [
     blurb: "New applications screened against the role's real requirements, with evidence.",
     cadence: "Weekdays 09:00",
     cron: "0 9 * * 1-5",
-    conns: ["gmail", "google_calendar"],
+    conns: [
+      { name: "gmail", why: "read applications as they arrive" },
+      { name: "google_calendar", why: "find interview slots that fit your week" },
+    ],
     instructions:
       "Screen any new applications in the workspace against the open role's "
       + "written requirements. For each: verdict (match / partial / no-match / "
@@ -97,7 +112,10 @@ const TEMPLATES: DeptTemplate[] = [
     blurb: "Every report taken to severity, diagnosis, and a proposed fix — twice a day.",
     cadence: "Weekdays 08:00 & 13:00",
     cron: "0 8,13 * * 1-5",
-    conns: ["gmail", "linear"],
+    conns: [
+      { name: "gmail", why: "read bug reports the moment clients send them" },
+      { name: "linear", why: "track every report as a ticket" },
+    ],
     instructions:
       "Sweep for new bug reports on delivered projects. For each: reproduce on "
       + "paper, rate severity with one line of why, diagnose as far as the "
@@ -113,7 +131,10 @@ const TEMPLATES: DeptTemplate[] = [
     blurb: "Overdue invoices flagged with drafted reminders; Thai filing deadlines surfaced.",
     cadence: "Mondays 09:00",
     cron: "0 9 * * 1",
-    conns: ["gmail", "google_drive"],
+    conns: [
+      { name: "gmail", why: "read incoming invoices and receipts" },
+      { name: "google_drive", why: "read the invoice and receivable sheets" },
+    ],
     instructions:
       "Review invoices and receivables in the workspace. Flag anything newly "
       + "overdue with a drafted (unsent) reminder, reconcile any disagreement "
@@ -143,11 +164,14 @@ export function AnthovaiQuickstart({
   busy,
   onCreate,
   existingTitles,
+  onOpenIntegrations,
 }: {
   busy: boolean;
   onCreate: (p: { title: string; instructions: string; agent?: string; cron?: string }) => void;
   // Cards for jobs that already exist render as "installed" instead of creating twins.
   existingTitles: Set<string>;
+  // "Set up ›" on a not-yet-connected recommend row jumps to the Connectors surface.
+  onOpenIntegrations?: () => void;
 }) {
   const [pickedKey, setPickedKey] = useState<string | null>(null);
   const picked = TEMPLATES.find((t) => t.key === pickedKey) || null;
@@ -160,7 +184,7 @@ export function AnthovaiQuickstart({
   return (
     <div className="mb-4">
       <div className="text-[11px] uppercase tracking-[0.05em] text-faint mb-2.5">
-        Start from a template
+        Your departments
       </div>
       <div className="grid grid-cols-3 auto-rows-fr gap-3 max-md:grid-cols-2">
         {TEMPLATES.map((t) => {
@@ -183,7 +207,7 @@ export function AnthovaiQuickstart({
               <span className="text-[13px] font-semibold">{t.title}</span>
               <span className="text-[12px] text-muted leading-relaxed flex-1">{t.blurb}</span>
               <span className="flex items-center gap-1.5 mt-1">
-                {t.conns.map((name) => {
+                {t.conns.map(({ name }) => {
                   const cs = connState(name);
                   const on = !!cs?.connected;
                   return (
@@ -224,10 +248,44 @@ export function AnthovaiQuickstart({
           </div>
           <p className="text-[13px] text-muted leading-relaxed m-0">
             Runs as the <strong className="text-ink">{picked.worker}</strong> under its own
-            approval rules — anything client-facing waits for you. It reads the files in its
-            workspace{picked.conns.length > 0 ? ", plus any connectors above once connected" : ""}.
-            Schedule and instructions stay editable in the task's detail page.
+            approval rules — anything client-facing waits for you. Schedule and instructions
+            stay editable in the task's detail page.
           </p>
+          {/* The original quickstart's vocabulary: one row per recommended connector —
+              what it is, why this job wants it, whether it's connected. The job still
+              runs on workspace files without them, so nothing here blocks Create. */}
+          {picked.conns.length > 0 && (
+            <div className="mt-2.5">
+              {picked.conns.map(({ name, why }) => {
+                const cs = connState(name);
+                const on = !!cs?.connected;
+                return (
+                  <div key={name} className="flex items-center gap-3 py-2.5 border-b border-line last:border-b-0">
+                    {cs && <ConnectorBadge connector={cs} size={26} title={cs.title} />}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-medium">{cs?.title || name}</span>
+                      <span className="block text-[12px] text-faint">{why}</span>
+                    </span>
+                    {on ? (
+                      <span className="text-[13px] text-ok">✓ Connected</span>
+                    ) : (
+                      <button
+                        className="px-3.5 py-1 rounded-full border border-line text-[13px] hover:bg-paper"
+                        data-testid={`anv-setup-${name}`}
+                        onClick={() => onOpenIntegrations?.()}
+                      >
+                        Set up ›
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+              <div className="text-[11px] text-faint mt-2">
+                Optional for now — the job reads its workspace files either way; connectors add
+                live data when they're ready.
+              </div>
+            </div>
+          )}
           <div className="tmpl-form-actions mt-3">
             <button
               className="btn-primary sm"

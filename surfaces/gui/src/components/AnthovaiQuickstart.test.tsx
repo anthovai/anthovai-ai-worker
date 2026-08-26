@@ -27,6 +27,7 @@ function mount(over: Partial<Parameters<typeof AnthovaiQuickstart>[0]> = {}) {
       busy={over.busy ?? false}
       onCreate={over.onCreate ?? (() => {})}
       existingTitles={over.existingTitles ?? new Set()}
+      onOpenIntegrations={over.onOpenIntegrations}
     />,
   );
 }
@@ -100,5 +101,46 @@ describe("The department template grid", () => {
     for (const title of expected) {
       expect(screen.getByText(title)).toBeTruthy();
     }
+  });
+});
+
+describe("The configure card recommends connectors like the original", () => {
+  it("lists each recommended connector with its why and connection state", async () => {
+    stubFetch(["gmail"]); // gmail connected, the rest not
+    mount();
+
+    fireEvent.click(screen.getByTestId("anv-template-sales"));
+    const card = await screen.findByTestId("anv-configure");
+
+    expect(card.textContent).toContain("read inbound leads and existing-client threads");
+    expect(card.textContent).toContain("track every lead's stage in the pipeline");
+    expect(card.textContent).toContain("✓ Connected"); // gmail
+    expect(screen.getByTestId("anv-setup-hubspot")).toBeTruthy(); // not connected → Set up
+    expect(screen.queryByTestId("anv-setup-gmail")).toBeNull(); // connected → no button
+  });
+
+  it("Set up jumps to the Connectors surface", async () => {
+    stubFetch();
+    const jumps: number[] = [];
+    mount({ onOpenIntegrations: () => jumps.push(1) });
+
+    fireEvent.click(screen.getByTestId("anv-template-hr"));
+    fireEvent.click(await screen.findByTestId("anv-setup-gmail"));
+
+    expect(jumps).toEqual([1]);
+  });
+
+  it("a no-connections template shows no recommend rows and still creates", async () => {
+    stubFetch();
+    const created: any[] = [];
+    mount({ onCreate: (p) => created.push(p) });
+
+    fireEvent.click(screen.getByTestId("anv-template-strategy"));
+    const card = await screen.findByTestId("anv-configure");
+    expect(card.querySelectorAll("[data-testid^='anv-setup-']").length).toBe(0);
+    fireEvent.click(screen.getByTestId("anv-create"));
+
+    expect(created).toHaveLength(1);
+    expect(created[0].agent).toBe("anthovai-strategy");
   });
 });
