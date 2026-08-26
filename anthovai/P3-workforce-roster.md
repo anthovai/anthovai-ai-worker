@@ -92,7 +92,7 @@ Priority ที่เลือกไว้ (จากสิ่งที่กิ
 
 ## ที่ยังไม่ทำ — ตั้งใจเลื่อนไว้ ไม่ใช่ลืม
 
-- **ยังไม่ต่อ connector จริงสักตัว** (Gmail/HubSpot/Slack/Drive/Notion และช่องทางไทยทั้ง 4) — worker มีสมองแต่ยังไม่มีมือ ตามที่สั่งไว้ให้ "ลองระบบก่อน" ช่องทางไทยมีการ์ด+validator แล้ว เหลือ tool ส่ง/รับจริง
+- **Google (Gmail/Calendar/Drive) — เครื่องพร้อมแล้ว รอ founder ทำ OAuth ครั้งเดียว** เส้น self-owned OAuth เสร็จแล้ว: `anthovai google connect` รัน loopback flow ด้วย OAuth client ของเราเอง เก็บ refresh token ในเครื่อง ต่ออายุเองกับ Google ตรง ๆ ไม่ผ่าน broker (เส้น manual เดิมของ upstream ตายรายชั่วโมงเพราะไม่มี refresh) — ขั้นตอนอยู่ใน `google-setup.md` ส่วน HubSpot/Slack/Notion และ tool ส่ง/รับของช่องทางไทยทั้ง 4 ยังไม่ต่อ
 - **P2 ข้อ 3 ครึ่งหลัง** (ส่ง principal เข้า `PermissionEngine` เพื่อให้ standing rule ผูกกับคน ไม่ใช่ผูกกับ session) — ยังไม่ทำ เพราะทุกวันนี้หนึ่ง session ผูกกับหนึ่ง principal อยู่แล้ว (bind ตอน socket connect) ความเสี่ยงที่ standing rule ของคนหนึ่งไปมีผลกับอีกคนจะเกิดจริงก็ต่อเมื่อมี session แบบหลายคนร่วมกัน (feature `coworker/teams/` ของ upstream) ซึ่งยังไม่ได้เปิดใช้ในเวอร์ชันนี้ — เลื่อนไว้จนกว่าจะต้องใช้จริง
 - ~~HR Worker, Marketing Worker~~ — สร้างแล้วพร้อม Support/Finance (26 ส.ค.) ตามคำสั่งขยาย roster ให้ครบทุกฝ่าย
 - **CLI/UI จัดการ `faq.md`** — ตอนนี้แก้ไฟล์ตรง ๆ พอสำหรับจำนวนน้อย

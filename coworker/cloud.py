@@ -479,12 +479,22 @@ def ensure_fresh_connector_token(
     leeway: int = 120,
 ) -> None:
     """Refresh-on-expiry hook for connector tools: if this is a managed profile
-    about to expire, renew it in place. No-op for manual profiles."""
+    about to expire, renew it in place. No-op for manual profiles.
+
+    Anthovai: self-owned Google profiles (the founder's own OAuth client, no
+    broker) refresh here too — directly against Google, never via the cloud."""
     key = profile_key or f"{connector}:default"
     profile = secrets.get(key) or {}
+    expires = float(profile.get("expires") or 0)
+    if profile.get("self_owned"):
+        if expires and expires > _now() + leeway:
+            return
+        from .connectors.anthovai_google import refresh_self_owned
+
+        refresh_self_owned(secrets, key, profile)
+        return
     if not profile.get("managed"):
         return
-    expires = float(profile.get("expires") or 0)
     if expires and expires > _now() + leeway:
         return
     refresh_managed_token(secrets, config, connector, profile_key=profile_key)

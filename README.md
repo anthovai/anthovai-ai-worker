@@ -50,6 +50,14 @@ cd surfaces/gui && npm install && npm run dev   # → http://localhost:1420
 Set one model key in the environment first: `OPENAI_API_KEY`,
 `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY`.
 
+To give workers a real mailbox, connect Google with your own OAuth client —
+no broker, tokens stay on this machine and refresh themselves
+(see `anthovai/google-setup.md`):
+
+```bash
+./.venv/Scripts/anthovai.exe google connect --client-id "..." --client-secret "..."
+```
+
 Trial runs that exercise a worker end-to-end without connecting any external
 system live in `anthovai/demo_*.py`.
 

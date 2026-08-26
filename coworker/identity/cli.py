@@ -126,6 +126,40 @@ def _cmd_purge(args) -> int:
     return 0
 
 
+def _cmd_google_connect(args) -> int:
+    """One-time Google OAuth with the founder's OWN client - no broker.
+
+    Prereq (once, ~3 minutes): console.cloud.google.com -> create a project ->
+    enable the Gmail API -> OAuth consent screen (External, add yourself as a
+    test user) -> Credentials -> Create OAuth client ID, type "Desktop app".
+    That client id + secret is what this command takes.
+    """
+    from ..connectors.anthovai_google import run_connect_flow, store_connection
+    from ..secrets import SecretStore
+
+    services = [s.strip() for s in (args.services or "gmail").split(",") if s.strip()]
+    try:
+        tokens = run_connect_flow(args.client_id, args.client_secret, services)
+        if not tokens.get("refresh_token"):
+            print(
+                "error: Google returned no refresh token — revoke this app's access at"
+                " myaccount.google.com/permissions and run connect again",
+                file=sys.stderr,
+            )
+            return 1
+        store = SecretStore(Path(args.state_dir) / "secrets.json") if args.state_dir else SecretStore()
+        email = store_connection(
+            store, tokens,
+            client_id=args.client_id, client_secret=args.client_secret, services=services,
+        )
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"connected: {email}  services: {', '.join(services)}", file=sys.stderr)
+    print("# tokens stored locally; access renews itself from now on", file=sys.stderr)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="anthovai", description="Anthovai worker credentials."
@@ -167,6 +201,23 @@ def build_parser() -> argparse.ArgumentParser:
 
     purge = actions.add_parser("purge", help="drop records that have already expired")
     purge.set_defaults(func=_cmd_purge)
+
+    google = top.add_parser("google", help="connect Google services with your own OAuth client")
+    google_actions = google.add_subparsers(dest="action", required=True)
+    connect = google_actions.add_parser(
+        "connect",
+        help="one-time browser consent; stores a self-refreshing connection",
+        description=_cmd_google_connect.__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    connect.add_argument("--client-id", required=True, help="OAuth client ID (Desktop type)")
+    connect.add_argument("--client-secret", required=True, help="OAuth client secret")
+    connect.add_argument(
+        "--services",
+        default="gmail",
+        help="comma-separated: gmail, calendar, drive (default: gmail)",
+    )
+    connect.set_defaults(func=_cmd_google_connect)
 
     return parser
 
