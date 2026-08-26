@@ -43,6 +43,8 @@ import {
   siTelegram,
   siTiktok,
   siWhatsapp,
+  siX,
+  siYoutube,
   siZendesk,
 } from "simple-icons";
 
@@ -221,11 +223,13 @@ export const CONNECTORS: Record<string, ConnectorRegistryEntry> = {
   telegram: brand(siTelegram),
   whatsapp: brand(siWhatsapp),
   zendesk: brand(siZendesk),
-  // Anthovai channel connectors (Thai-market: LINE, Facebook, Instagram, TikTok).
+  // Anthovai channel connectors (Thai-market: LINE, Facebook, Instagram, TikTok, YouTube, X).
   line: brand(siLine),
   facebook: brand(siFacebook),
   instagram: brand(siInstagram),
   tiktok: brand(siTiktok),
+  youtube: brand(siYoutube),
+  x: brand(siX),
   // Real brand marks vendored from simple-icons v9.
   slack: { label: "Slack", logo: pathLogo(SLACK_PATH) },
   salesforce: { label: "Salesforce", logo: pathLogo(SALESFORCE_PATH) },

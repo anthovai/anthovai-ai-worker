@@ -1,4 +1,4 @@
-"""The Anthovai channel connectors (LINE / Facebook / Instagram / TikTok) —
+"""The Anthovai channel connectors (LINE / Facebook / Instagram / TikTok / YouTube / X) —
 declared support, verified structurally, with the validators exercised against a
 stubbed HTTP layer so no test ever calls a real platform."""
 
@@ -9,7 +9,7 @@ import pytest
 import coworker.connectors.anthovai_channels as channels
 from coworker.connectors.descriptors import get_descriptor, list_descriptors
 
-CHANNELS = ("line", "facebook", "instagram", "tiktok")
+CHANNELS = ("line", "facebook", "instagram", "tiktok", "youtube", "x")
 
 
 # -- catalog presence ---------------------------------------------------------------
@@ -59,6 +59,8 @@ def test_thai_aliases_are_searchable():
     assert "เฟส" in get_descriptor("facebook").aliases
     assert "ไอจี" in get_descriptor("instagram").aliases
     assert "ติ๊กต๊อก" in get_descriptor("tiktok").aliases
+    assert "ยูทูป" in get_descriptor("youtube").aliases
+    assert "ทวิตเตอร์" in get_descriptor("x").aliases
 
 
 # -- the client worker recommends the channels it will live on ----------------------
@@ -151,6 +153,41 @@ def test_tiktok_validator_sends_the_token_in_tiktoks_own_header(monkeypatch):
     assert result.identity == "anthovai"
     # TikTok uses Access-Token, not Authorization: Bearer — easy to get wrong silently.
     assert calls["headers"]["Access-Token"] == "tok-tt"
+
+
+def test_youtube_validator_names_the_channel_from_mine_true(monkeypatch):
+    calls = _stub_http(
+        monkeypatch, "googleapis.com/youtube/v3/channels", 200,
+        {"items": [{"snippet": {"title": "Anthovai Studio"}}]},
+    )
+
+    result = channels._validate_youtube({"access_token": "tok-yt"})
+
+    assert result.ok is True
+    assert result.identity == "Anthovai Studio"
+    assert calls["headers"]["Authorization"] == "Bearer tok-yt"
+    # mine=true is what makes one call prove both the token and the channel.
+    assert "mine=true" in calls["url"]
+
+
+def test_x_validator_identifies_the_account(monkeypatch):
+    _stub_http(
+        monkeypatch, "api.x.com/2/users/me", 200,
+        {"data": {"id": "1", "name": "Anthovai", "username": "anthovai_th"}},
+    )
+
+    result = channels._validate_x({"access_token": "tok-x"})
+
+    assert result.ok is True
+    assert result.identity == "@anthovai_th"
+
+
+def test_the_marketing_worker_recommends_the_content_channels():
+    from coworker.personas.registry import get_registry
+
+    manifest = get_registry().get("anthovai-marketing").manifest
+    recommended = {r.ref for r in manifest.recommends}
+    assert {"facebook", "instagram", "tiktok", "youtube", "x"} <= recommended
 
 
 def test_a_rejected_token_fails_with_the_platforms_error_not_a_crash(monkeypatch):

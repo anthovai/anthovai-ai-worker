@@ -1,6 +1,6 @@
 # P3 — Workforce roster: running the company, not just a task
 
-สถานะ: 8 worker ครบทุกฝ่าย · standing-job roster ติดตั้งแล้ว (ปิดสวิตช์) · ยังไม่ต่อ connector จริง · อัปเดต 26 ส.ค. 2026
+สถานะ: 8 worker ครบทุกฝ่าย · roster 9 งานอยู่ในกริด template ของหน้า Automations (founder กดตั้งค่าเองทีละใบ — ไม่ pre-install) · ยังไม่ต่อ connector จริง · อัปเดต 26 ส.ค. 2026
 
 ## ขอบเขตที่ตกลงกันไว้
 
@@ -70,13 +70,13 @@ Priority ที่เลือกไว้ (จากสิ่งที่กิ
 | หน้า pre-connect บอกตรง ๆ ว่า "ยังไม่มี message tools" — ไม่ over-claim | |
 | Client Worker แนะนำ line+facebook เป็น core (lead จริงมาทางนี้) | |
 
-โครงสร้าง: ไฟล์ของเราล้วน hook เข้า upstream แค่ 3 บรรทัดใน `descriptors.py` (แบบเดียวกับ experimental package) — fetch upstream ไม่ชน ทดสอบ 28 เคสรวม validator ที่ stub HTTP ไว้ (ไม่มีเทสต์ไหนยิง platform จริง) รวมเคสที่จับง่ายพลาด: TikTok ใช้ header `Access-Token` ไม่ใช่ `Authorization: Bearer`
+โครงสร้าง: ไฟล์ของเราล้วน hook เข้า upstream แค่ 3 บรรทัดใน `descriptors.py` (แบบเดียวกับ experimental package) — fetch upstream ไม่ชน ทดสอบ 41 เคสรวม validator ที่ stub HTTP ไว้ (ไม่มีเทสต์ไหนยิง platform จริง) รวมเคสที่จับง่ายพลาด: TikTok ใช้ header `Access-Token` ไม่ใช่ `Authorization: Bearer` (26 ส.ค. เพิ่ม **YouTube** — Data API, token Google OAuth ตัวเดียวกับ Gmail — และ **X (Twitter)** — v2 API — ตามคำสั่ง founder ขยายช่องทาง; Marketing Worker แนะนำทั้งคู่เป็น optional)
 
 เมื่อจะต่อจริง: เพิ่ม tool defs + sender + (สำหรับขาเข้า) webhook listener โดย descriptor เดิมไม่ต้องแก้ แล้วพลิก `two_way=True`
 
-## Standing-job roster — ติดตั้งแล้ว ปิดสวิตช์ไว้
+## Standing-job roster — เป็น template ให้กดตั้งค่าเอง ไม่ pre-install
 
-`anthovai/setup_automations.py` ติดตั้งงานประจำ 7 ตัว (idempotent — รันซ้ำได้ ติดตั้งเฉพาะที่หาย) ทุกตัว **enabled=False**: โผล่ครบในหน้า Automations แต่ไม่มีอะไรรันจนกว่าจะกดเปิดทีละตัวตอน data source ของมันพร้อม เพราะงานที่รันตอนตี 8 กับ workspace เปล่าคือการเผา quota ฟรี
+ทั้ง 9 งานอยู่ในกริด "Start from a template" ของหน้า Automations: founder กดการ์ด → ตั้ง Connections/วัน/เวลา → Create ทีละใบ (owner call 26 ส.ค.: ไม่ pre-install — การ์ดที่ติดตั้งไว้ล่วงหน้าบล็อกเส้นตั้งค่า และงานที่รันกับ workspace เปล่าคือการเผา quota ฟรี) `anthovai/setup_automations.py` ยังใช้ได้เป็นทางลัดติดตั้งยกชุดแบบปิดสวิตช์ (idempotent, `--remove` ถอนออก) แต่ไม่ใช่เส้นหลัก ชื่องานสองระบบตรงกันเป๊ะ — template ที่มีงานชื่อเดียวกันอยู่แล้วขึ้น "Installed" ไม่สร้างซ้ำ
 
 | เวลา (Asia/Bangkok) | Worker | งาน |
 |---|---|---|
@@ -84,11 +84,13 @@ Priority ที่เลือกไว้ (จากสิ่งที่กิ
 | จ–ศ 08:00, 13:00 | Support | Bug report triage (วันละสองรอบ) |
 | จ–ศ 09:00 | Client | Sales: morning lead & follow-up sweep |
 | จ–ศ 09:00 | HR | Applicant screening sweep |
+| จ–ศ 13:00 | Client | Client: communication & follow-up sweep (คุยงาน/ตามงาน) |
+| จ–ศ 15:00 | Client | Sales: afternoon deal-closing sweep (ปิดการขาย) |
 | จ 09:00 | Finance | Receivables & deadline check |
 | จ 10:00 | Marketing | Weekly content plan |
 | ศ 17:00 | Strategy | Friday pipeline & capacity report |
 
-ทุก instruction จบด้วยคำสั่งให้สรุปแบบคนอ่านได้ (มีเทสต์บังคับ) เพราะงานอัตโนมัติที่ไม่มีใครอ่านผลแยกไม่ออกจากงานที่ไม่ได้รัน ยืนยันบน API จริงแล้วว่าทั้ง 7 ผูก worker ถูกตัวและปิดอยู่
+ทุก instruction จบด้วยคำสั่งให้สรุปแบบคนอ่านได้ (มีเทสต์บังคับ) เพราะงานอัตโนมัติที่ไม่มีใครอ่านผลแยกไม่ออกจากงานที่ไม่ได้รัน (26 ส.ค. เพิ่มปิดการขาย + คุยงาน ครบตามรายการงานที่ founder ระบุ ยืนยันบนหน้า Automations จริงแล้วว่าการ์ดกดแล้วขึ้น Connections setup ครบ)
 
 ## ที่ยังไม่ทำ — ตั้งใจเลื่อนไว้ ไม่ใช่ลืม
 

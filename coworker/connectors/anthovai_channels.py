@@ -1,4 +1,4 @@
-"""Anthovai channel connectors — LINE, Facebook Pages, Instagram, TikTok.
+"""Anthovai channel connectors — LINE, Facebook Pages, Instagram, TikTok, YouTube, X.
 
 The channels a Thai business actually lives on. Upstream ships Slack/Telegram/
 WhatsApp; a studio here gets its leads over LINE OA and Facebook Messenger, posts
@@ -68,6 +68,27 @@ def _validate_tiktok(creds: dict) -> ValidationResult:
         "https://business-api.tiktok.com/open_api/v1.3/user/info/",
         headers={"Access-Token": creds.get("access_token", "")},
         identity=lambda d: d["data"]["display_name"],
+    )
+
+
+def _validate_youtube(creds: dict) -> ValidationResult:
+    # A Google OAuth token with youtube.readonly can always read its own channel;
+    # mine=true proves the token AND names the channel in one call.
+    return _validate_whoami(
+        "GET",
+        "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true",
+        headers={"Authorization": f"Bearer {creds.get('access_token', '')}"},
+        identity=lambda d: d["items"][0]["snippet"]["title"],
+    )
+
+
+def _validate_x(creds: dict) -> ValidationResult:
+    # OAuth 2.0 user-context token; users/me echoes the account it belongs to.
+    return _validate_whoami(
+        "GET",
+        "https://api.x.com/2/users/me",
+        headers={"Authorization": f"Bearer {creds.get('access_token', '')}"},
+        identity=lambda d: "@" + d["data"]["username"],
     )
 
 
@@ -192,6 +213,59 @@ ANTHOVAI_CHANNEL_DESCRIPTORS: list[ConnectorDescriptor] = [
         ],
         validate=_validate_tiktok,
     ),
+    ConnectorDescriptor(
+        name="youtube",
+        title="YouTube",
+        icon="▷",
+        blurb="Your YouTube channel — video performance and comments via the Data API.",
+        auth="token",
+        two_way=False,
+        brand_color="#ff0000",
+        logo="youtube",
+        aliases=("yt", "ยูทูป", "ยูทู้ป"),
+        fields=[
+            Field(
+                "access_token",
+                "Access token",
+                secret=True,
+                help="A Google OAuth access token with the youtube.readonly scope "
+                "(the same self-owned OAuth client as Gmail can grant it).",
+            ),
+        ],
+        instructions=[
+            "Enable the YouTube Data API v3 on the same Google Cloud project as your Gmail OAuth client.",
+            "Add the youtube.readonly scope to the consent screen and re-run the OAuth flow.",
+            "Paste the access token below — validation confirms which channel it belongs to.",
+            "Google access tokens expire hourly; the managed refresh (like Gmail's) arrives when the channel is wired live.",
+        ],
+        validate=_validate_youtube,
+    ),
+    ConnectorDescriptor(
+        name="x",
+        title="X (Twitter)",
+        icon="✕",
+        blurb="Your X account — posts, replies, and mentions via the v2 API.",
+        auth="token",
+        two_way=False,
+        brand_color="#000000",
+        logo="x",
+        aliases=("twitter", "ทวิตเตอร์", "เอ็กซ์"),
+        fields=[
+            Field(
+                "access_token",
+                "Access token",
+                secret=True,
+                help="OAuth 2.0 user-context access token from your X developer app "
+                "(users.read + tweet.read scopes).",
+            ),
+        ],
+        instructions=[
+            "Create an app at developer.x.com and enable OAuth 2.0 with the users.read and tweet.read scopes.",
+            "Complete the authorization flow for the account and paste the access token below.",
+            "X tokens expire after ~2 hours unless issued with offline.access — expect to refresh them until the managed flow is built.",
+        ],
+        validate=_validate_x,
+    ),
 ]
 
 
@@ -223,6 +297,12 @@ def register_catalog_copy() -> None:
             "tiktok": "Connect your TikTok Business account. Verifies the "
             "access token now; comment and insight tools arrive when the "
             "channel is wired live.",
+            "youtube": "Connect your YouTube channel over the Data API. "
+            "Verifies the token and names the channel now; performance and "
+            "comment tools arrive when the channel is wired live.",
+            "x": "Connect your X (Twitter) account over the v2 API. Verifies "
+            "the token now; post and mention tools arrive when the channel "
+            "is wired live.",
         }
     )
     catalog_copy.ACCESS.update(
@@ -246,6 +326,16 @@ def register_catalog_copy() -> None:
                 "Verifies the access token against your TikTok Business account.",
                 "Stores the credential on this computer only.",
                 "No comment or insight tools yet — it cannot read or post anything.",
+            ],
+            "youtube": [
+                "Verifies the access token against your YouTube channel.",
+                "Stores the credential on this computer only.",
+                "No video or comment tools yet — it cannot read or post anything.",
+            ],
+            "x": [
+                "Verifies the access token against your X account.",
+                "Stores the credential on this computer only.",
+                "No post or mention tools yet — it cannot read or post anything.",
             ],
         }
     )

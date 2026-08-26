@@ -22,6 +22,12 @@ recommends:
   - connector: tiktok
     reason: read comments and performance on posted clips
     tier: optional
+  - connector: youtube
+    reason: read video performance and comments on the channel
+    tier: optional
+  - connector: x
+    reason: draft posts and read mentions
+    tier: optional
   - connector: line
     reason: draft broadcast messages to the OA audience
     tier: optional
