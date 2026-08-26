@@ -1,16 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   announceCloudChanged,
-  AUTOMATIONS_CHANGED,
   CLOUD_CHANGED,
   cloudLogout,
-  getAutomations,
   getCloudStatus,
   getPersonas,
   getSettings,
   PERSONAS_CHANGED,
   setNavLayout,
-  type Automation,
   type CloudStatus,
   type Persona,
   type RecentWorkspace,
@@ -53,20 +50,6 @@ function AttnBadge({ n }: { n: number }) {
   );
 }
 
-// UX-023: unseen-run count on a Scheduled entry. Deliberately QUIET — same neutral
-// treatment as the attention badge; failure only colors the tooltip's words, not the
-// sidebar (owner call 2026-07-20: no color, and the entry alone carries the count).
-function UnseenBadge({ n, failed }: { n: number; failed?: boolean }) {
-  if (!n) return null;
-  return (
-    <span
-      className="text-[11px] font-semibold text-ink bg-faint/30 rounded-full px-1.5 leading-[15px] shrink-0"
-      title={failed ? `${n} new run${n > 1 ? "s" : ""} — the latest failed` : `${n} new run${n > 1 ? "s" : ""}`}
-    >
-      {n > 99 ? "99+" : n}
-    </span>
-  );
-}
 
 // Liveness = working (in-flight turn) / sleeping (a self-wake is pending). A count-less dot that
 // never bubbles — it says "this is alive", not "this needs you".
@@ -186,20 +169,8 @@ export function Sidebar(props: Props) {
       window.removeEventListener(CLOUD_CHANGED, onFocus);
     };
   }, []);
-  // UX-023: automations feed the nav row's badge + the Scheduled band. The 15s poll
-  // is the baseline; mutations announce AUTOMATIONS_CHANGED for an instant refresh
-  // (mark-seen must clear the badge the moment the detail opens).
-  const [automations, setAutomations] = useState<Automation[]>([]);
-  useEffect(() => {
-    const load = () => getAutomations().then(setAutomations).catch(() => {});
-    load();
-    const t = setInterval(load, 15_000);
-    window.addEventListener(AUTOMATIONS_CHANGED, load);
-    return () => {
-      clearInterval(t);
-      window.removeEventListener(AUTOMATIONS_CHANGED, load);
-    };
-  }, []);
+  // (the automations poll left with the Scheduled band — the Automations surface
+  // owns that data now, and a 15s background poll feeding nothing was pure cost)
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   // Two-step delete inside the row's ⋮ menu: Delete arms ("Delete?"), a second click deletes.
@@ -666,31 +637,7 @@ export function Sidebar(props: Props) {
   // UX-023: the Scheduled band — ONE entry per automation (never per run): name +
   // cadence, with the unseen-runs badge. Runs themselves never enter Recent (run
   // sessions are __run__-prefixed and hidden from the sessions list).
-  const scheduledBand = () =>
-    automations.length > 0 ? (
-      <div data-testid="scheduled-band">
-        <div className="px-1.5 text-[11px] uppercase tracking-[0.07em] text-faint font-semibold mb-1">
-          Scheduled
-        </div>
-        <div className="space-y-0.5">
-          {automations.map((a) => (
-            <button
-              key={a.id}
-              className="w-full flex items-center gap-2 px-1.5 py-1 rounded-lg text-left hover:bg-chromeHover"
-              data-testid={`scheduled-${a.id}`}
-              title={a.title}
-              onClick={() => props.onOpenAutomation(a.id)}
-            >
-              <div className="flex-1 min-w-0">
-                <div className="text-[13px] text-ink truncate">{a.title}</div>
-                <div className="text-[11px] text-faint truncate">{a.schedule}</div>
-              </div>
-              <UnseenBadge n={a.unseen_runs || 0} failed={a.unseen_failed} />
-            </button>
-          ))}
-        </div>
-      </div>
-    ) : null;
+  // (the Scheduled band was removed — see the render-site comment)
 
   // RECENT header with the group/filter control (§20) — the group toggle moved off the brand bar.
   // "Group by" flips the persona accordion ↔ chronological list; "Filter by coworker" narrows to
@@ -1098,7 +1045,8 @@ export function Sidebar(props: Props) {
       <div className="flex-1 overflow-y-auto px-2.5 mt-[22px] pb-2">
         <div className="space-y-5">
           {pinnedBand()}
-          {scheduledBand()}
+          {/* Anthovai: no Scheduled band — the Automations nav row is the one home for
+              scheduled jobs; listing them here too was the same data twice. */}
           <div>
             {recentHeader()}
             {layout === "grouped" ? (

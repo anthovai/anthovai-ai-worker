@@ -139,7 +139,6 @@ describe("The installed-jobs list is a card grid, not flat rows", () => {
   });
 
   it("a custom job (no template match) falls back to its own title and instructions", async () => {
-    const patches: { url: string; body: any }[] = [];
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {

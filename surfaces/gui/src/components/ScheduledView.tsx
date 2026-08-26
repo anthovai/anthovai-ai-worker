@@ -191,28 +191,10 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId, onOpenIntegr
         />
       )}
 
-      {/* The quickstart (§29): ONE template system — the cards are Anthovai's departments,
-          each bound to its worker; picking one expands the configure card. Already-installed
-          jobs (matched by title, same rule as setup_automations.py) render as "Installed". */}
-      {(empty || showForm) && (
-        <>
-          <AnthovaiQuickstart
-            busy={busy !== null}
-            onCreate={create}
-            existingTitles={new Set(tasks.map((t) => t.title))}
-            onOpenIntegrations={onOpenIntegrations}
-          />
-          {/* Upstream's generic templates (GitHub digest, Morning brief, …) below the
-              departments — restored by owner ask 2026-08-26; their configure card keeps
-              its full connect flows. */}
-          <AutomationQuickstart busy={busy !== null} onCreate={create} />
-        </>
-      )}
-
       {empty ? (
         !showForm && (
-          <div className={CARD + " p-4 text-[13px] text-muted"}>
-            No scheduled tasks yet — use a template above, click <strong>+ New automation</strong>,
+          <div className={CARD + " p-4 text-[13px] text-muted mb-4"}>
+            No scheduled tasks yet — pick a template below, click <strong>+ New automation</strong>,
             or just ask a worker in a session.
           </div>
         )
@@ -306,6 +288,20 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId, onOpenIntegr
           ))}
         </div>
       )}
+
+      {/* The template sections are ALWAYS visible below the jobs (owner ask 2026-08-26:
+          they were gated behind "+ New automation" and effectively invisible). Installed
+          department cards render as "Installed"; upstream's generic templates keep their
+          full configure/connect flows. */}
+      <div className="mt-6">
+        <AnthovaiQuickstart
+          busy={busy !== null}
+          onCreate={create}
+          existingTitles={new Set(tasks.map((t) => t.title))}
+          onOpenIntegrations={onOpenIntegrations}
+        />
+        <AutomationQuickstart busy={busy !== null} onCreate={create} />
+      </div>
     </Shell>
   );
 }
