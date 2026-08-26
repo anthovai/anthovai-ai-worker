@@ -547,7 +547,11 @@ export function App() {
       getHealth()
         .then(async (h) => {
           if (cancelled) return;
-          setModel(h.model);
+          // An unauthenticated /v1/health answers {"status":"ok"} with no model (the
+          // stale-token case: the sidecar restarted after vite baked its token).
+          // setModel(undefined) here crashed the whole App at model.includes() — a
+          // black screen instead of a UI full of 401s the user could diagnose.
+          if (h.model) setModel(h.model);
           // First-run setup wizard (desktop): show until the user completes/dismisses it.
           if (isTauri()) {
             getSettings()
@@ -1695,7 +1699,7 @@ export function App() {
         <Onboarding
           onDone={(next) => {
             setOnboarding(false);
-            getHealth().then((h) => setModel(h.model)).catch(() => {});
+            getHealth().then((h) => h.model && setModel(h.model)).catch(() => {});
             loadSettings(); // pick up a model connected during setup (clears the composer chip)
             if (next === "gallery") {
               // The specialists tip: land on Settings ▸ Personas, where the Gallery link lives.
