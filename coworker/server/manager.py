@@ -4999,13 +4999,31 @@ class SessionManager:
         )
         from ..automation.models import grant_entries
 
+        # Anthovai: an automation is a standing job FOR a worker, so the GUI/API may
+        # say which one. Unknown or disabled ids fall back to the hardcoded default
+        # rather than erroring — same fail-open-to-cowork the session path uses — but
+        # scheduling: false personas are refused outright: Red Team declares it cannot
+        # run unattended, and silently rebinding its job to another worker would be
+        # worse than saying no.
+        agent = (payload.get("agent") or "cowork").strip() or "cowork"
+        from ..personas.registry import get_registry as _personas
+
+        persona = _personas().get(agent)
+        if persona is None:
+            agent = "cowork"
+        elif not persona.scheduling:
+            return {
+                "ok": False,
+                "error": f"{agent} does not run on a schedule (its manifest disables scheduling)",
+            }
+
         task = ScheduledTask(
             title=title,
             instructions=instructions,
             schedule=schedule,
             workspace="",
             origin_surface="cowork",
-            agent="cowork",
+            agent=agent,
             # Human-driven path (GUI form / onboarding recipes): the creating surface
             # rendered the grants, the submit IS the consent. Same validation as the
             # agent tool — only target-bound write grants survive.
