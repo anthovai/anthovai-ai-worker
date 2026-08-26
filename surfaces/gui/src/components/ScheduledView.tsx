@@ -85,6 +85,28 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId }: Props) {
     return () => clearInterval(h);
   }, []);
 
+  // Worker display names for the job cards ("Anthovai HR Worker" -> "Anthovai HR").
+  const [personaNames, setPersonaNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    getPersonas()
+      .then((all) => {
+        const map: Record<string, string> = {};
+        for (const p of all) map[p.id] = p.name.replace(/\s*worker$/i, "").trim() || p.name;
+        setPersonaNames(map);
+      })
+      .catch(() => {});
+  }, []);
+  const workerName = (agent?: string) =>
+    (agent && personaNames[agent]) || (agent === "cowork" || !agent ? "Coworker" : agent);
+
+  // Arm/pause straight from the card — seven freshly installed paused jobs should not
+  // need seven trips into the detail page to switch on.
+  const toggle = async (t: Automation) => {
+    await updateAutomation(t.id, { enabled: !t.enabled });
+    announceAutomationsChanged();
+    refresh();
+  };
+
   // Create from a payload, refresh the list, and open the new task's detail. `permissions`
   // rides through for quickstart recipes (§25 write grants).
   const create = async (payload: {
@@ -172,17 +194,24 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId }: Props) {
           </div>
         )
       ) : (
-        <div className="flex flex-col gap-2.5">
+        /* Anthovai: installed jobs wear the same card vocabulary as the template grid —
+           title, a line of what it does, and a footer of who runs it + when — instead of
+           the flat "Paused · next — · 0 runs" rows. Arm/pause lives on the card. */
+        <div className="grid grid-cols-3 auto-rows-fr gap-3 max-md:grid-cols-2">
           {tasks.map((t) => (
             <div
-              className={CARD + " sched-card px-4 py-3 cursor-pointer hover:border-lineStrong transition-colors"}
+              className={
+                "h-full rounded-xl2 border bg-panel p-4 flex flex-col gap-1.5 cursor-pointer transition-colors " +
+                (t.enabled ? "border-line hover:border-lineStrong" : "border-line opacity-70 hover:opacity-100 hover:border-lineStrong")
+              }
               key={t.id}
+              data-testid={`sched-card-${t.id}`}
               onClick={() => setOpenId(t.id)}
             >
-              <div className="flex items-center justify-between gap-2.5 mb-1">
-                <span className="text-[13px] font-semibold truncate">{t.title}</span>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[13px] font-semibold">{t.title}</span>
                 <button
-                  className="sched-card-del"
+                  className="sched-card-del shrink-0"
                   title="Delete automation"
                   aria-label={`Delete ${t.title}`}
                   onClick={async (e) => {
@@ -194,10 +223,30 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId }: Props) {
                   <Icon name="trash" size={14} />
                 </button>
               </div>
-              <div className="flex items-center gap-1.5 text-[12px] text-muted">
-                <Icon name="clock" size={13} className="text-faint shrink-0" />
-                {t.enabled ? t.schedule : "Paused"} · next {fmt(t.next_run)} · {t.run_count} run{t.run_count === 1 ? "" : "s"}
-                {t.last_status ? ` · last ${t.last_status}` : ""}
+              <span className="text-[12px] text-muted leading-relaxed flex-1 line-clamp-2">
+                {t.instructions}
+              </span>
+              <div className="flex items-center gap-1.5 mt-1 text-[11px] text-faint min-w-0">
+                <span className="truncate">
+                  {workerName(t.agent)} · {t.enabled ? t.schedule : "Paused"}
+                  {t.enabled && t.next_run ? ` · next ${fmt(t.next_run)}` : ""}
+                  {t.run_count > 0 ? ` · ${t.run_count} run${t.run_count === 1 ? "" : "s"}` : ""}
+                </span>
+                <button
+                  className={
+                    "ml-auto shrink-0 text-[11px] px-2 py-0.5 rounded-full border " +
+                    (t.enabled
+                      ? "border-line text-muted hover:text-ink hover:border-lineStrong"
+                      : "border-accent text-accent hover:bg-accentSoft")
+                  }
+                  data-testid={`sched-toggle-${t.id}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void toggle(t);
+                  }}
+                >
+                  {t.enabled ? "Pause" : "Enable"}
+                </button>
               </div>
             </div>
           ))}

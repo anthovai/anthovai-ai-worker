@@ -91,3 +91,69 @@ describe("The automation form's worker picker", () => {
     expect(calls[0].body.agent).toBe("cowork");
   });
 });
+
+describe("The installed-jobs list is a card grid, not flat rows", () => {
+  function stubWithTasks() {
+    const patches: { url: string; body: any }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const method = (init?.method || "GET").toUpperCase();
+        if (method === "PATCH" && url.includes("/v1/automations/")) {
+          patches.push({ url, body: JSON.parse(String(init!.body)) });
+          return { ok: true, json: async () => ({ ok: true }) } as Response;
+        }
+        if (url.includes("/v1/personas")) return { ok: true, json: async () => PERSONAS } as Response;
+        if (url.includes("/v1/automations")) {
+          return {
+            ok: true,
+            json: async () => ({
+              tasks: [
+                { id: "t-hr", title: "HR: applicant screening sweep", instructions: "Screen new applications.", agent: "anthovai-operations", enabled: false, schedule: "Weekdays 09:00", next_run: null, last_run: null, last_status: null, run_count: 0, notify_on_completion: false, workspace: "", always_allowed: [] },
+                { id: "t-on", title: "Admin: daily operations brief", instructions: "Produce today's brief.", agent: "cowork", enabled: true, schedule: "Weekdays 08:00", next_run: 1790000000, last_run: null, last_status: null, run_count: 3, notify_on_completion: false, workspace: "", always_allowed: [] },
+              ],
+            }),
+          } as Response;
+        }
+        return { ok: true, json: async () => ({}) } as Response;
+      }),
+    );
+    return patches;
+  }
+
+  it("renders each job as a card with its worker and schedule, not a Paused/next/runs row", async () => {
+    stubWithTasks();
+    render(<ScheduledView onOpenRun={() => {}} onRunNow={() => {}} />);
+
+    const card = await screen.findByTestId("sched-card-t-hr");
+    expect(card.textContent).toContain("Screen new applications.");
+    expect(card.textContent).toContain("Anthovai Operations");
+    expect(card.textContent).toContain("Paused");
+    // The old flat-row noise is gone: no "next —" for a paused job, no "0 runs".
+    expect(card.textContent).not.toContain("next —");
+    expect(card.textContent).not.toContain("0 runs");
+  });
+
+  it("arms a paused job straight from the card", async () => {
+    const patches = stubWithTasks();
+    render(<ScheduledView onOpenRun={() => {}} onRunNow={() => {}} />);
+
+    const toggle = await screen.findByTestId("sched-toggle-t-hr");
+    expect(toggle.textContent).toBe("Enable");
+    fireEvent.click(toggle);
+
+    await waitFor(() => expect(patches.length).toBe(1));
+    expect(patches[0].url).toContain("/v1/automations/t-hr");
+    expect(patches[0].body).toEqual({ enabled: true });
+  });
+
+  it("pauses a running job from the card without opening the detail", async () => {
+    const patches = stubWithTasks();
+    render(<ScheduledView onOpenRun={() => {}} onRunNow={() => {}} />);
+
+    fireEvent.click(await screen.findByTestId("sched-toggle-t-on"));
+
+    await waitFor(() => expect(patches.length).toBe(1));
+    expect(patches[0].body).toEqual({ enabled: false });
+  });
+});
