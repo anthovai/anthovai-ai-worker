@@ -15,10 +15,10 @@ import {
 } from "../api";
 import { Icon } from "./Icon";
 import { PanelHead } from "./IntegrationsView";
-// Anthovai: the department templates lead; upstream's generic quickstart returns below.
-import { AnthovaiQuickstart, TEMPLATE_BY_TITLE } from "./AnthovaiQuickstart";
+// Anthovai: ONE template system — the original quickstart, with our department
+// templates added to its list (owner ask 2026-08-26: "theirs, plus ours").
+import { AutomationQuickstart, TEMPLATE_BY_TITLE } from "./AutomationQuickstart";
 import { ConnectorBadge } from "../connectors/ConnectorIcon";
-import { AutomationQuickstart } from "./AutomationQuickstart";
 
 // Shared utility strings (the §28 page shell — mirrors IntegrationsView's constants).
 const CARD = "rounded-xl2 border border-line bg-panel";
@@ -219,9 +219,12 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId, onOpenIntegr
                   their own title/instructions/schedule. */}
               {(() => {
                 const tpl = TEMPLATE_BY_TITLE[t.title];
-                const heading = tpl?.display || t.title;
+                // Template-matched: drop the "Dept:" prefix from the card heading —
+                // the worker chip in the footer already names the department.
+                const short = tpl ? t.title.replace(/^[^:]+:\s*/, "") : t.title;
+                const heading = short.charAt(0).toUpperCase() + short.slice(1);
                 const blurb = tpl?.blurb || t.instructions;
-                const cadence = tpl?.cadence || t.schedule;
+                const cadence = tpl ? (tpl.time ? tpl.cadence + " " + tpl.time : tpl.cadence) : t.schedule;
                 const conns = tpl?.conns || [];
                 return (
                   <>
@@ -294,13 +297,12 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId, onOpenIntegr
           department cards render as "Installed"; upstream's generic templates keep their
           full configure/connect flows. */}
       <div className="mt-6">
-        <AnthovaiQuickstart
+        <AutomationQuickstart
           busy={busy !== null}
           onCreate={create}
           existingTitles={new Set(tasks.map((t) => t.title))}
           onOpenIntegrations={onOpenIntegrations}
         />
-        <AutomationQuickstart busy={busy !== null} onCreate={create} />
       </div>
     </Shell>
   );

@@ -46,6 +46,8 @@ const cronFor = (dayKey: string, hhmm: string) => {
 
 interface QuickTemplate {
   key: string;
+  // Anthovai: which worker runs the job (omitted -> the generic coworker).
+  agent?: string;
   title: string;
   blurb: string;
   cadence: string; // the card's footer label
@@ -60,6 +62,123 @@ interface QuickTemplate {
 }
 
 const TEMPLATES: QuickTemplate[] = [
+  // --- Anthovai departments (titles identical to anthovai/setup_automations.py's
+  // DEFAULT_JOBS — both systems match jobs by title, so neither creates twins) ---
+  {
+    key: "anv-sales",
+    agent: "anthovai-client",
+    title: "Sales: morning lead & follow-up sweep",
+    blurb: "New inquiries answered per your FAQ rules, stalled leads flagged with a follow-up.",
+    cadence: "Weekdays",
+    conns: [
+      { name: "gmail", why: "Inbound leads and existing-client threads" },
+      { name: "hubspot", why: "Every lead's stage in the pipeline" },
+    ],
+    day: "weekdays",
+    time: "09:00",
+    instructions: () =>
+      "Review the lead pipeline and inbound inquiries. Flag every lead with no activity " +
+      "for 3+ days with a suggested follow-up, draft replies for new inquiries per your " +
+      "FAQ rules, and end with a one-screen summary: new leads, stalled leads, drafts " +
+      "awaiting approval.",
+  },
+  {
+    key: "anv-admin",
+    agent: "anthovai-operations",
+    title: "Admin: daily operations brief",
+    blurb: "What arrived, what's overdue, what needs a decision — before the day starts.",
+    cadence: "Weekdays",
+    conns: [{ name: "gmail", why: "What arrived overnight" }],
+    day: "weekdays",
+    time: "08:00",
+    instructions: () =>
+      "Read the workspace's operational files (inbox log, task lists, project notes). " +
+      "Produce today's brief: what arrived, what is overdue, what needs a decision. " +
+      "Exceptions first, one line each; end with the single most urgent item.",
+  },
+  {
+    key: "anv-marketing",
+    agent: "anthovai-marketing",
+    title: "Marketing: weekly content plan",
+    blurb: "Next week's posts drafted per channel; empty calendar slots flagged.",
+    cadence: "Weekly",
+    conns: [
+      { name: "facebook", why: "Page posts and what performed" },
+      { name: "instagram", why: "Captions and reach" },
+    ],
+    day: "mon",
+    time: "10:00",
+    instructions: () =>
+      "Review the content calendar and last week's performance data in the workspace. " +
+      "Draft next week's posts for each active channel (Facebook, Instagram, LINE, TikTok " +
+      "as applicable), flag calendar slots with no draft, and end with the list of drafts " +
+      "awaiting approval.",
+  },
+  {
+    key: "anv-hr",
+    agent: "anthovai-hr",
+    title: "HR: applicant screening sweep",
+    blurb: "New applications screened against the role's real requirements, with evidence.",
+    cadence: "Weekdays",
+    conns: [{ name: "gmail", why: "Applications as they arrive" }],
+    day: "weekdays",
+    time: "09:00",
+    instructions: () =>
+      "Screen any new applications in the workspace against the open role's written " +
+      "requirements. For each: verdict (match / partial / no-match / unclear) with " +
+      "evidence, suggested interview questions for what the CV left unproven. Keep " +
+      "candidate personal data out of the summary. End with the shortlist and what " +
+      "awaits the founder's decision.",
+  },
+  {
+    key: "anv-support",
+    agent: "anthovai-support",
+    title: "Support: bug report triage",
+    blurb: "Every report taken to severity, diagnosis, and a proposed fix.",
+    cadence: "Weekdays",
+    conns: [
+      { name: "gmail", why: "Bug reports the moment clients send them" },
+      { name: "linear", why: "Every report tracked as a ticket" },
+    ],
+    day: "weekdays",
+    time: "08:00",
+    instructions: () =>
+      "Sweep for new bug reports on delivered projects. For each: reproduce on paper, " +
+      "rate severity with one line of why, diagnose as far as the materials allow, and " +
+      "propose the concrete fix for the founder to apply. Draft (do not send) client " +
+      "acknowledgments. Critical reports go first and loud. End with the triage table: " +
+      "report, severity, status.",
+  },
+  {
+    key: "anv-finance",
+    agent: "anthovai-finance",
+    title: "Finance: receivables & deadline check",
+    blurb: "Overdue invoices flagged with drafted reminders; Thai filing deadlines surfaced.",
+    cadence: "Weekly",
+    conns: [{ name: "gmail", why: "Incoming invoices and receipts" }],
+    day: "mon",
+    time: "09:00",
+    instructions: () =>
+      "Review invoices and receivables in the workspace. Flag anything newly overdue with " +
+      "a drafted (unsent) reminder, reconcile any disagreement between sources as a " +
+      "finding, and list upcoming Thai filing deadlines (ภ.พ.30, ภ.ง.ด.3/53) with what " +
+      "each needs prepared. End with the five-line money picture.",
+  },
+  {
+    key: "anv-strategy",
+    agent: "anthovai-strategy",
+    title: "Strategy: Friday pipeline & capacity report",
+    blurb: "The week's numbers, the one decision to make next week, and its risk.",
+    cadence: "Weekly",
+    conns: [],
+    day: "fri",
+    time: "17:00",
+    instructions: () =>
+      "Read the week's pipeline, delivery, and finance data in the workspace. Report: " +
+      "pipeline value with source, capacity used vs ceiling, the one decision the founder " +
+      "should make next week, and the risk if it's wrong. Cite every number's file; if " +
+      "data is missing, name it instead of estimating. End with the decision line and its risk.",
+  },
   {
     key: "github",
     title: "GitHub digest",
@@ -148,17 +267,33 @@ const TEMPLATES: QuickTemplate[] = [
   },
 ];
 
+// Installed jobs (ScheduledView) dress themselves from this: matched by title, a
+// job gets its template's blurb, cadence, and connector dots instead of raw
+// instruction text.
+export const TEMPLATE_BY_TITLE: Record<string, QuickTemplate> = Object.fromEntries(
+  TEMPLATES.map((t) => [t.title, t]),
+);
+
 export function AutomationQuickstart({
   busy,
   onCreate,
+  existingTitles,
+  onOpenIntegrations,
 }: {
   busy: boolean;
   onCreate: (payload: {
     title: string;
     instructions: string;
+    agent?: string;
     cron?: string;
     permissions?: { tool: string; target: string; access: "read" | "write" }[];
   }) => void;
+  // Anthovai: cards whose job already exists (matched by title, the same key
+  // setup_automations.py uses) render as Installed instead of creating twins.
+  existingTitles?: Set<string>;
+  // Anthovai: connectors with no one-click broker path (token-based LINE/Facebook,
+  // paused Google) get a "Set up" row that jumps to the Connectors surface.
+  onOpenIntegrations?: () => void;
 }) {
   const [pickedKey, setPickedKey] = useState<string | null>(null);
   const picked = TEMPLATES.find((t) => t.key === pickedKey) || null;
@@ -282,6 +417,7 @@ export function AutomationQuickstart({
     onCreate({
       title: picked.title,
       instructions: picked.instructions({ repo, channel, deliver }),
+      agent: picked.agent,
       cron: cronFor(day, time),
       permissions:
         picked.consent && consent && channel
@@ -311,17 +447,22 @@ export function AutomationQuickstart({
       {/* Equal-height cards (owner ask 2026-07-12): 1fr rows + h-full — <button> grid items
           don't stretch like divs. */}
       <div className="grid grid-cols-3 auto-rows-fr gap-3">
-        {TEMPLATES.map((t) => (
+        {TEMPLATES.map((t) => {
+          const installed = !!existingTitles?.has(t.title);
+          return (
           <button
             key={t.key}
             data-testid={`qs-template-${t.key}`}
+            disabled={installed}
             className={
               "h-full text-left rounded-xl2 border bg-panel p-4 flex flex-col gap-1.5 " +
-              (pickedKey === t.key
-                ? "border-accent ring-2 ring-accentSoft"
-                : "border-line hover:border-lineStrong")
+              (installed
+                ? "border-line opacity-55 cursor-default"
+                : pickedKey === t.key
+                  ? "border-accent ring-2 ring-accentSoft"
+                  : "border-line hover:border-lineStrong")
             }
-            onClick={() => pick(t)}
+            onClick={() => !installed && pick(t)}
           >
             <span className="text-[13px] font-semibold">{t.title}</span>
             <span className="text-[12px] text-muted leading-relaxed flex-1">{t.blurb}</span>
@@ -344,11 +485,16 @@ export function AutomationQuickstart({
                 );
               })}
               <span className="text-[11px] text-faint ml-0.5">
-                {t.conns.length === 0 ? `No connections needed · ${t.cadence}` : t.cadence}
+                {installed
+                  ? "Installed"
+                  : t.conns.length === 0
+                    ? `No connections needed · ${t.cadence}`
+                    : t.cadence}
               </span>
             </span>
           </button>
-        ))}
+          );
+        })}
       </div>
 
       {picked && (
@@ -388,6 +534,18 @@ export function AutomationQuickstart({
                         ? "Opening browser…"
                         : `Waiting for ${c?.title || name}…`}
                     </span>
+                  ) : c && (!c.managed || c.managed_paused) ? (
+                    /* Anthovai: no one-click broker path for this connector (token-based
+                       LINE/Facebook, Google while CASA-paused) — the inline Connect would
+                       dead-end at a cloud sign-in we don't offer. Send the user to the
+                       Connectors surface, which knows how to set it up manually. */
+                    <button
+                      className="px-3.5 py-1 rounded-full border border-line text-[13px] hover:bg-paper"
+                      onClick={() => onOpenIntegrations?.()}
+                      data-testid={`ob-setup-${name}`}
+                    >
+                      Set up ›
+                    </button>
                   ) : (
                     <button
                       className="px-3.5 py-1 rounded-full border border-line text-[13px] hover:bg-paper"
