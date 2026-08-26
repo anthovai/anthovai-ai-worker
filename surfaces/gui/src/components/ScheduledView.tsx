@@ -14,7 +14,8 @@ import {
 } from "../api";
 import { Icon } from "./Icon";
 import { PanelHead } from "./IntegrationsView";
-import { AutomationQuickstart } from "./AutomationQuickstart";
+// Anthovai: our department templates replace upstream's dev-team quickstart.
+import { AnthovaiQuickstart } from "./AnthovaiQuickstart";
 
 // Shared utility strings (the §28 page shell — mirrors IntegrationsView's constants).
 const CARD = "rounded-xl2 border border-line bg-panel";
@@ -126,7 +127,7 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId }: Props) {
     <Shell>
       <div className="flex items-start gap-3">
         <div className="flex-1 min-w-0">
-          <PanelHead title="Automations" sub="Recurring tasks OpenWorker runs on a schedule." />
+          <PanelHead title="Automations" sub="Recurring jobs your workers run on a schedule." />
         </div>
         <button
           className="text-[13px] px-3 py-1.5 rounded-lg border border-lineStrong bg-panel hover:border-accent hover:text-accent shrink-0"
@@ -152,15 +153,22 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId }: Props) {
         />
       )}
 
-      {/* The quickstart (§29): ONE template system — role recipes + generic templates, each
-          card with §27 connector dots; picking one expands the configure card. */}
-      {(empty || showForm) && <AutomationQuickstart busy={busy !== null} onCreate={create} />}
+      {/* The quickstart (§29): ONE template system — the cards are Anthovai's departments,
+          each bound to its worker; picking one expands the configure card. Already-installed
+          jobs (matched by title, same rule as setup_automations.py) render as "Installed". */}
+      {(empty || showForm) && (
+        <AnthovaiQuickstart
+          busy={busy !== null}
+          onCreate={create}
+          existingTitles={new Set(tasks.map((t) => t.title))}
+        />
+      )}
 
       {empty ? (
         !showForm && (
           <div className={CARD + " p-4 text-[13px] text-muted"}>
             No scheduled tasks yet — use a template above, click <strong>+ New automation</strong>,
-            or just ask OpenWorker in a session.
+            or just ask a worker in a session.
           </div>
         )
       ) : (
