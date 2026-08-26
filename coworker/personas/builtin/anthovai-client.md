@@ -22,6 +22,18 @@ recommends:
   - connector: slack
     reason: post new-lead and deal-stage updates where the founder will see them
     tier: core
+  - connector: line
+    reason: the channel Thai clients actually message a business on
+    tier: core
+  - connector: facebook
+    reason: Messenger inquiries and page activity — a main source of new leads
+    tier: core
+  - connector: instagram
+    reason: DMs and comments that turn into inquiries
+    tier: optional
+  - connector: tiktok
+    reason: comments and interest signals on posted content
+    tier: optional
   - connector: google_drive
     reason: read proposal templates and past-project references
     tier: optional
