@@ -83,6 +83,42 @@ const TEMPLATES: QuickTemplate[] = [
       "awaiting approval.",
   },
   {
+    key: "anv-closing",
+    agent: "anthovai-client",
+    title: "Sales: afternoon deal-closing sweep",
+    blurb: "Deals at proposal stage nudged toward a decision; quotes drafted, stalls flagged.",
+    cadence: "Weekdays",
+    conns: [
+      { name: "gmail", why: "Threads where each deal's decision lives" },
+      { name: "hubspot", why: "Deal stages and expected close dates" },
+    ],
+    day: "weekdays",
+    time: "15:00",
+    instructions: () =>
+      "Review every deal at proposal or negotiation stage. Draft the nudge for each " +
+      "deal awaiting the prospect's decision, prepare the quote or proposal for any " +
+      "deal that is ready for one, and flag deals past their expected close date with " +
+      "a recommended next move. All drafts are held for the founder's approval. End " +
+      "with the closing table: deal, stage, next move, draft status.",
+  },
+  {
+    key: "anv-comms",
+    agent: "anthovai-client",
+    title: "Client: communication & follow-up sweep",
+    blurb: "Unanswered client threads drafted; promises and due dates tracked.",
+    cadence: "Weekdays",
+    conns: [{ name: "gmail", why: "Client threads waiting on a reply" }],
+    day: "weekdays",
+    time: "13:00",
+    instructions: () =>
+      "Sweep active client threads for anything unanswered. Draft a reply for every " +
+      "waiting message (confirmed FAQ matches may go out per your standing rules; " +
+      "everything else is held for approval), extract any commitment made — delivery " +
+      "dates, promised follow-ups — into the commitments list, and flag commitments " +
+      "coming due this week. End with the communication summary: threads answered, " +
+      "drafts held, commitments due.",
+  },
+  {
     key: "anv-admin",
     agent: "anthovai-operations",
     title: "Admin: daily operations brief",

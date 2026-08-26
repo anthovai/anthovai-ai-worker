@@ -43,6 +43,32 @@ DEFAULT_JOBS: list[dict] = [
         ),
     },
     {
+        "agent": "anthovai-client",  # ปิดการขาย
+        "title": "Sales: afternoon deal-closing sweep",
+        "cron": "0 15 * * 1-5",
+        "instructions": (
+            "Review every deal at proposal or negotiation stage. Draft the nudge for "
+            "each deal awaiting the prospect's decision, prepare the quote or proposal "
+            "for any deal that is ready for one, and flag deals past their expected "
+            "close date with a recommended next move. All drafts are held for the "
+            "founder's approval. End with the closing table: deal, stage, next move, "
+            "draft status."
+        ),
+    },
+    {
+        "agent": "anthovai-client",  # คุยงาน / ตามงานลูกค้า
+        "title": "Client: communication & follow-up sweep",
+        "cron": "0 13 * * 1-5",
+        "instructions": (
+            "Sweep active client threads for anything unanswered. Draft a reply for "
+            "every waiting message (confirmed FAQ matches may go out per your standing "
+            "rules; everything else is held for approval), extract any commitment made "
+            "— delivery dates, promised follow-ups — into the commitments list, and "
+            "flag commitments coming due this week. End with the communication "
+            "summary: threads answered, drafts held, commitments due."
+        ),
+    },
+    {
         "agent": "anthovai-operations",  # แอดมิน
         "title": "Admin: daily operations brief",
         "cron": "0 8 * * 1-5",
