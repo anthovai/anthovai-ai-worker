@@ -1103,7 +1103,7 @@ export interface PersonaConsent {
 
 export async function getPersonas(): Promise<Persona[]> {
   const res = await fetch(`${httpBase()}/v1/personas`);
-  return (await res.json()).personas;
+  return (await res.json()).personas ?? [];
 }
 
 /** Personas plus the build flag: `internal` builds may show unshipped coworkers + the Gallery. */
@@ -1522,7 +1522,7 @@ export async function getInbox(sessionId?: string, state?: string): Promise<Inbo
   if (sessionId) q.set("session_id", sessionId);
   if (state) q.set("state", state);
   const res = await fetch(`${httpBase()}/v1/inbox?${q.toString()}`);
-  return (await res.json()).items;
+  return (await res.json()).items ?? [];
 }
 
 export async function resolveInboxItem(
@@ -1631,7 +1631,7 @@ export async function getUnattended(sessionId: string): Promise<boolean> {
   const res = await fetch(
     `${httpBase()}/v1/sessions/${encodeURIComponent(sessionId)}/unattended`,
   );
-  return (await res.json()).unattended;
+  return (await res.json()).unattended ?? false;
 }
 
 export async function setUnattended(

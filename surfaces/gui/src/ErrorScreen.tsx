@@ -58,10 +58,13 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
             borderRadius: 8,
             padding: "8px 12px",
             maxWidth: "min(90vw, 640px)",
+            maxHeight: "40vh",
+            overflow: "auto",
             overflowWrap: "anywhere",
+            textAlign: "left",
           }}
         >
-          {String(this.state.error?.message || this.state.error)}
+          {String(this.state.error?.stack || this.state.error?.message || this.state.error)}
         </code>
         <button
           onClick={() => window.location.reload()}
