@@ -1461,12 +1461,14 @@ for _exp in _EXPERIMENTAL:
     _exp.experimental = True  # enforced here, not trusted from the author
     register_descriptor(_exp)
 
-# Anthovai channel connectors (LINE, Facebook, Instagram, TikTok) live in their own
-# module for the same merge-hygiene reason as the experimental package — this hook
-# is the only line of ours in this file.
+# Anthovai connectors (Thai channels; media & editing tools) live in their own
+# modules for the same merge-hygiene reason as the experimental package — these
+# hooks are the only lines of ours in this file.
 from .anthovai_channels import register_all as _register_anthovai_channels  # noqa: E402
+from .anthovai_media import register_all as _register_anthovai_media  # noqa: E402
 
 _register_anthovai_channels()
+_register_anthovai_media()
 
 
 def list_descriptors() -> list[ConnectorDescriptor]:

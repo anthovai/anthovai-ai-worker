@@ -18,11 +18,14 @@ import {
   siAsana,
   siBox,
   siClickup,
+  siCloudinary,
   siConfluence,
   siDatadog,
+  siDavinciresolve,
   siDiscord,
   siDropbox,
   siFacebook,
+  siFfmpeg,
   siFigma,
   siGithub,
   siGitlab,
@@ -187,6 +190,40 @@ const HunterLogo = strokeLogo(
   </>,
 );
 
+// Frame.io's current mark isn't in the icon pack — a play glyph inside a comment
+// bubble reads as "video review".
+const FrameioLogo = strokeLogo(
+  <>
+    <path d="M4 4.5h16v11.5h-8l-4.5 3.5v-3.5H4z" />
+    <path d="M10.5 7.5v5l4-2.5z" />
+  </>,
+);
+
+// Runway's wordmark-only brand: a clapperboard slash over a frame.
+const RunwayLogo = strokeLogo(
+  <>
+    <rect x="3.5" y="5" width="17" height="14" rx="2" />
+    <path d="M3.5 10h17M8 5l2.5 5M13 5l2.5 5" />
+  </>,
+);
+
+// HeyGen: a speaking head — circle with a sound arc.
+const HeygenLogo = strokeLogo(
+  <>
+    <circle cx="10" cy="12" r="6.5" />
+    <path d="M10 9.5v5M7.5 11v2M12.5 10.5v3M18.5 8.5a6.5 6.5 0 0 1 0 7" />
+  </>,
+);
+
+// CapCut: scissors cutting a filmstrip line.
+const CapcutLogo = strokeLogo(
+  <>
+    <circle cx="6" cy="7" r="2.3" />
+    <circle cx="6" cy="17" r="2.3" />
+    <path d="M7.8 8.4 20 17M7.8 15.6 20 7M13 12h.01" />
+  </>,
+);
+
 const PlugLogo = strokeLogo(
   <>
     <path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7zM12 16v5" />
@@ -230,6 +267,14 @@ export const CONNECTORS: Record<string, ConnectorRegistryEntry> = {
   tiktok: brand(siTiktok),
   youtube: brand(siYoutube),
   x: brand(siX),
+  // Anthovai media & editing connectors.
+  cloudinary: brand(siCloudinary),
+  ffmpeg: brand(siFfmpeg),
+  davinciresolve: brand(siDavinciresolve),
+  frameio: { label: "Frame.io", logo: FrameioLogo },
+  runway: { label: "Runway", logo: RunwayLogo },
+  heygen: { label: "HeyGen", logo: HeygenLogo },
+  capcut: { label: "CapCut", logo: CapcutLogo },
   // Real brand marks vendored from simple-icons v9.
   slack: { label: "Slack", logo: pathLogo(SLACK_PATH) },
   salesforce: { label: "Salesforce", logo: pathLogo(SALESFORCE_PATH) },
