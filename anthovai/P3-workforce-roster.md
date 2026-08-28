@@ -35,7 +35,7 @@ Priority ที่เลือกไว้ (จากสิ่งที่กิ
 
 แก้เป็น: **`faq.md` ในพื้นที่ทำงานของแต่ละโปรเจกต์/session** เป็นรายการคำถาม-คำตอบที่คุณอนุมัติไว้ล่วงหน้า worker ต้องเปิดอ่านไฟล์นี้ก่อนตัดสินใจทุกครั้ง ห้ามแต่ง entry เอง และถ้าคำถามไม่ตรงชัดเจนกับ entry ไหนเลย ถือว่าไม่ใช่ FAQ ต้องรออนุมัติ
 
-วิธีเพิ่ม FAQ: แก้ไฟล์ `faq.md` ตรง ๆ ยังไม่มี CLI/UI ช่วยจัดการ — เพียงพอสำหรับตอนนี้เพราะจำนวนยังน้อย
+วิธีเพิ่ม FAQ: `anthovai faq add "คำถาม" "คำตอบ"` / `list` / `remove <ลำดับ>` (26 ส.ค.) — CLI กัน format เพี้ยน กันคำถามซ้ำ และตัวอย่างใน HTML comment ไม่มีวันถูกอ่านเป็นข้ออนุมัติ (มีเทสต์บังคับ) แก้ไฟล์ตรง ๆ ก็ยังได้
 
 ## ทดสอบไปแล้ว (ไม่นับเป็น production, เป็นการยืนยันนโยบาย)
 
@@ -70,9 +70,11 @@ Priority ที่เลือกไว้ (จากสิ่งที่กิ
 | หน้า pre-connect บอกตรง ๆ ว่า "ยังไม่มี message tools" — ไม่ over-claim | |
 | Client Worker แนะนำ line+facebook เป็น core (lead จริงมาทางนี้) | |
 
-โครงสร้าง: ไฟล์ของเราล้วน hook เข้า upstream แค่ 3 บรรทัดใน `descriptors.py` (แบบเดียวกับ experimental package) — fetch upstream ไม่ชน ทดสอบ 41 เคสรวม validator ที่ stub HTTP ไว้ (ไม่มีเทสต์ไหนยิง platform จริง) รวมเคสที่จับง่ายพลาด: TikTok ใช้ header `Access-Token` ไม่ใช่ `Authorization: Bearer` (26 ส.ค. เพิ่ม **YouTube** — Data API, token Google OAuth ตัวเดียวกับ Gmail — และ **X (Twitter)** — v2 API — ตามคำสั่ง founder ขยายช่องทาง; Marketing Worker แนะนำทั้งคู่เป็น optional)
+โครงสร้าง: ไฟล์ของเราล้วน hook เข้า upstream ไม่กี่บรรทัดใน `descriptors.py` (แบบเดียวกับ experimental package) — fetch upstream ไม่ชน validator ทุกตัวทดสอบกับ HTTP ที่ stub ไว้ (ไม่มีเทสต์ไหนยิง platform จริง) รวมเคสที่จับง่ายพลาด: TikTok ใช้ header `Access-Token`, HeyGen ใช้ `X-Api-Key`, Runway ต้องมี `X-Runway-Version` (26 ส.ค. เพิ่ม **YouTube** + **X (Twitter)** ตามคำสั่งขยายช่องทาง และชุดเครื่องมือตัดต่อ/มีเดียใน `anthovai_media.py`: **Frame.io, Runway, HeyGen, Cloudinary** ต่อได้จริง + **CapCut** เป็นการ์ดประกาศแบบ Descript ของ upstream เพราะยังไม่มี API สาธารณะ — Marketing Worker แนะนำชุดนี้เป็น optional พร้อม Canva ที่ upstream มีอยู่แล้ว)
 
 เมื่อจะต่อจริง: เพิ่ม tool defs + sender + (สำหรับขาเข้า) webhook listener โดย descriptor เดิมไม่ต้องแก้ แล้วพลิก `two_way=True`
+
+**เริ่มต่อจริงแล้ว (26 ส.ค.) — LINE ขาออก + FFmpeg เป็นชุดแรก:** `coworker/connectors/anthovai_tools.py` (ไฟล์เราล้วน, hook เข้า `tool_defs.py` + `integration_tools.py` อย่างละ 2-3 บรรทัด) ให้ 5 tools: `line_send_message` (push รายคน — standing rule ผูกได้เฉพาะผู้รับ**คนนั้น**ตาม §25), `line_broadcast` (ถามทุกครั้ง ไม่มีทาง standing-allow โดยโครงสร้าง — ไม่ประกาศ target_arg), `line_quota` (read ไม่ gate), `ffmpeg_probe` (read), `ffmpeg_render` (ตัด/ย่อคลิปเป็นไฟล์ใหม่ ไม่ทับไฟล์เดิมเด็ดขาด, argv ล้วนไม่ผ่าน shell) — ขาเข้า LINE ยังต้องรอ webhook listener, `two_way` ยังเป็น False ตามจริง
 
 ## Standing-job roster — เป็น template ให้กดตั้งค่าเอง ไม่ pre-install
 
@@ -94,7 +96,8 @@ Priority ที่เลือกไว้ (จากสิ่งที่กิ
 
 ## ที่ยังไม่ทำ — ตั้งใจเลื่อนไว้ ไม่ใช่ลืม
 
-- **Google (Gmail/Calendar/Drive) — เครื่องพร้อมแล้ว รอ founder ทำ OAuth ครั้งเดียว** เส้น self-owned OAuth เสร็จแล้ว: `anthovai google connect` รัน loopback flow ด้วย OAuth client ของเราเอง เก็บ refresh token ในเครื่อง ต่ออายุเองกับ Google ตรง ๆ ไม่ผ่าน broker (เส้น manual เดิมของ upstream ตายรายชั่วโมงเพราะไม่มี refresh) — ขั้นตอนอยู่ใน `google-setup.md` ส่วน HubSpot/Slack/Notion และ tool ส่ง/รับของช่องทางไทยทั้ง 4 ยังไม่ต่อ
+- **Google (Gmail/Calendar/Drive) — เครื่องพร้อมแล้ว รอ founder ทำ OAuth ครั้งเดียว** เส้น self-owned OAuth เสร็จแล้ว: `anthovai google connect` รัน loopback flow ด้วย OAuth client ของเราเอง เก็บ refresh token ในเครื่อง ต่ออายุเองกับ Google ตรง ๆ ไม่ผ่าน broker (เส้น manual เดิมของ upstream ตายรายชั่วโมงเพราะไม่มี refresh) — ขั้นตอนอยู่ใน `google-setup.md` ส่วน HubSpot/Slack/Notion ยังไม่ต่อ; ช่องทางไทย: LINE ขาออกต่อแล้ว (ดูหัวข้อช่องทางลูกค้าไทย) เหลือขาเข้า (webhook) และ Facebook/IG/TikTok/YouTube/X ทั้งขาอ่านและส่ง
 - **P2 ข้อ 3 ครึ่งหลัง** (ส่ง principal เข้า `PermissionEngine` เพื่อให้ standing rule ผูกกับคน ไม่ใช่ผูกกับ session) — ยังไม่ทำ เพราะทุกวันนี้หนึ่ง session ผูกกับหนึ่ง principal อยู่แล้ว (bind ตอน socket connect) ความเสี่ยงที่ standing rule ของคนหนึ่งไปมีผลกับอีกคนจะเกิดจริงก็ต่อเมื่อมี session แบบหลายคนร่วมกัน (feature `coworker/teams/` ของ upstream) ซึ่งยังไม่ได้เปิดใช้ในเวอร์ชันนี้ — เลื่อนไว้จนกว่าจะต้องใช้จริง
 - ~~HR Worker, Marketing Worker~~ — สร้างแล้วพร้อม Support/Finance (26 ส.ค.) ตามคำสั่งขยาย roster ให้ครบทุกฝ่าย
-- **CLI/UI จัดการ `faq.md`** — ตอนนี้แก้ไฟล์ตรง ๆ พอสำหรับจำนวนน้อย
+- ~~CLI/UI จัดการ `faq.md`~~ — ทำแล้ว (26 ส.ค.): `anthovai faq add|list|remove` พร้อม `anthovai workspace init` ที่สร้างโครงไฟล์ `workspace/` ครบทุกแผนก (ไฟล์ที่มีอยู่ไม่ถูกทับ, `inbox/` ถูก gitignore เพราะเป็นข้อมูลส่วนบุคคล) — เหลือเติมข้อมูลจริงแทน placeholder
+- ~~งาน scheduled รันใน scratch workspace ไม่เห็น `workspace/` กลาง~~ — แก้แล้ว (26 ส.ค.): `create_automation`/`update_automation` รับ `workspace` ได้ — ค่า `"company"` ผูกกับ `<default_workspace>/workspace` (scaffold ให้เองตอนใช้ครั้งแรก ไม่ทับไฟล์เดิม) หรือพาธโฟลเดอร์ที่มีอยู่จริง พาธผิด = ปฏิเสธ ไม่เงียบ ๆ ตกลง scratch; template ของแผนก Anthovai ทั้ง 9 ใบใน GUI ส่ง `workspace: "company"` แล้ว งานเก่า rebind ได้ด้วย PATCH เดียว — template เดิมของ upstream (Morning brief, Folder cleanup ฯลฯ) ยังใช้ scratch ตามเดิม

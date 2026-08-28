@@ -287,7 +287,9 @@ def register_catalog_copy() -> None:
         {
             "line": "Connect your LINE Official Account — the channel Thai "
             "clients actually message a business on. Verifies the channel "
-            "token now; message tools arrive when the channel is wired live.",
+            "token, then unlocks OUTBOUND tools: push to one recipient, "
+            "broadcast to followers, and quota checks. Receiving messages "
+            "arrives when the inbound webhook is wired.",
             "facebook": "Connect your Facebook Page over the Graph API. "
             "Verifies the Page token now; Messenger and post tools arrive "
             "when the channel is wired live.",
@@ -310,7 +312,10 @@ def register_catalog_copy() -> None:
             "line": [
                 "Verifies the channel access token against your LINE OA.",
                 "Stores the credential on this computer only.",
-                "No message tools yet — it cannot read or send LINE messages.",
+                "Can SEND: push to one id, broadcast to followers — every send waits "
+                "for approval unless a standing rule pins that exact recipient; "
+                "broadcast always asks.",
+                "Cannot receive messages yet — inbound needs the webhook, not wired.",
             ],
             "facebook": [
                 "Verifies the Page access token and shows which Page it belongs to.",

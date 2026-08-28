@@ -4885,6 +4885,13 @@ def make_integration_tools(
         )
     )
 
+    # Anthovai tools (LINE, FFmpeg) — own module, hook only (see descriptors.py).
+    from .anthovai_tools import make_anthovai_tools as _make_anthovai_tools
+
+    tools.extend(
+        _make_anthovai_tools(secrets, _attach, _schema, _profile, _request, _bearer_headers)
+    )
+
     if enabled_connectors is not None:
         tools = [
             t for t in tools if connector_for_tool(t.__name__) in enabled_connectors

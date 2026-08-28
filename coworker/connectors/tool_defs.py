@@ -1083,6 +1083,13 @@ TOOL_DEFS: tuple[ConnectorToolDef, ...] = (
     ),
 )
 
+# Anthovai connector tools live in their own module (merge hygiene — same reason
+# as the descriptor hook in descriptors.py). Appended BEFORE the derived
+# registries below so kind/target/connector lookups see them like any other tool.
+from .anthovai_tools import anthovai_tool_defs as _anthovai_tool_defs  # noqa: E402
+
+TOOL_DEFS = TOOL_DEFS + _anthovai_tool_defs(ConnectorToolDef)
+
 _KIND_BY_NAME = {d.name: d.kind for d in TOOL_DEFS}
 
 
