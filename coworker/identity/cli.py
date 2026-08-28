@@ -160,6 +160,65 @@ def _cmd_google_connect(args) -> int:
     return 0
 
 
+def _workspace_root(args) -> Path:
+    return Path(args.workspace).expanduser().resolve()
+
+
+def _cmd_workspace_init(args) -> int:
+    """Scaffold the company workspace the standing jobs read (never overwrites)."""
+    from ..company_workspace import init_workspace
+
+    root = _workspace_root(args)
+    root.mkdir(parents=True, exist_ok=True)
+    created, skipped = init_workspace(root)
+    for rel in created:
+        print(f"created: {rel}", file=sys.stderr)
+    for rel in skipped:
+        print(f"kept (exists): {rel}", file=sys.stderr)
+    print(f"# workspace ready at {root}", file=sys.stderr)
+    return 0
+
+
+def _cmd_faq_list(args) -> int:
+    from ..company_workspace import list_faq
+
+    try:
+        entries = list_faq(_workspace_root(args))
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if not entries:
+        print("no approved entries — the Client Worker auto-sends nothing", file=sys.stderr)
+        return 0
+    for i, e in enumerate(entries, start=1):
+        print(f"{i}. Q: {e.question}\n   A: {e.answer}")
+    return 0
+
+
+def _cmd_faq_add(args) -> int:
+    from ..company_workspace import add_faq
+
+    try:
+        number = add_faq(_workspace_root(args), args.question, args.answer)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"approved as #{number} — the Client Worker may now send this answer", file=sys.stderr)
+    return 0
+
+
+def _cmd_faq_remove(args) -> int:
+    from ..company_workspace import remove_faq
+
+    try:
+        victim = remove_faq(_workspace_root(args), args.number)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"removed #{args.number}: {victim.question}", file=sys.stderr)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="anthovai", description="Anthovai worker credentials."
@@ -218,6 +277,44 @@ def build_parser() -> argparse.ArgumentParser:
         help="comma-separated: gmail, calendar, drive (default: gmail)",
     )
     connect.set_defaults(func=_cmd_google_connect)
+
+    workspace = top.add_parser(
+        "workspace", help="scaffold the company workspace the standing jobs read"
+    )
+    ws_actions = workspace.add_subparsers(dest="action", required=True)
+    ws_init = ws_actions.add_parser(
+        "init",
+        help="create the skeleton files (never overwrites existing ones)",
+        description=_cmd_workspace_init.__doc__,
+    )
+    ws_init.add_argument(
+        "--workspace", default="workspace", help="folder to scaffold (default: ./workspace)"
+    )
+    ws_init.set_defaults(func=_cmd_workspace_init)
+
+    faq = top.add_parser(
+        "faq", help="manage faq.md — the Client Worker's approved auto-send answers"
+    )
+    faq_actions = faq.add_subparsers(dest="action", required=True)
+
+    faq_list = faq_actions.add_parser("list", help="show the approved entries, numbered")
+    faq_list.add_argument("--workspace", default="workspace")
+    faq_list.set_defaults(func=_cmd_faq_list)
+
+    faq_add = faq_actions.add_parser(
+        "add", help="approve one question/answer pair for auto-send"
+    )
+    faq_add.add_argument("question", help="the client question, verbatim intent")
+    faq_add.add_argument("answer", help="the answer the worker may send without approval")
+    faq_add.add_argument("--workspace", default="workspace")
+    faq_add.set_defaults(func=_cmd_faq_add)
+
+    faq_remove = faq_actions.add_parser(
+        "remove", help="withdraw an entry by its `faq list` number"
+    )
+    faq_remove.add_argument("number", type=int)
+    faq_remove.add_argument("--workspace", default="workspace")
+    faq_remove.set_defaults(func=_cmd_faq_remove)
 
     return parser
 
