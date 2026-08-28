@@ -52,7 +52,7 @@
 
 ### ที่ยังไม่ได้ตรวจ
 
-- **transitive dependencies** — ตรวจแค่ชั้นที่ประกาศตรง ๆ ใน `pyproject.toml` ยังไม่ได้ไล่ทั้งต้นไม้ ต้องทำใน venv จริงก่อน commercial release
+- ~~transitive dependencies~~ — ตรวจแล้ว (26 ส.ค.) ด้วย `anthovai/audit_licenses.py` ไล่ทั้ง venv จริง 86 ตัว: **ไม่มี GPL/LGPL/AGPL ในต้นไม้เลย** ที่ถูกธงมี 3 ตัวและวินิจฉัยแล้วทั้งหมด — `certifi` (MPL-2.0: copyleft ระดับไฟล์ ใช้โดยไม่แก้ = ปลอดภัย อยู่ในทุกแอป Python), `aisuite` (wheel ไม่ฝัง metadata แต่ตรวจจาก repo แล้วเป็น MIT ตามที่จดไว้ข้างบน), `coworker` (แพ็กเกจของเราเอง MIT ตาม upstream) หมายเหตุ: python-telegram-bot (LGPL) ไม่อยู่ใน venv เพราะไม่ได้ติดตั้ง extra `messaging` — ถ้าจะติดตั้ง extra นี้เมื่อไหร่ให้รันสคริปต์ซ้ำ สคริปต์ exit 1 เมื่อมีอะไรต้องดู ใช้ใน CI ก่อน release ได้เลย
 - **ฝั่ง npm ของ `surfaces/gui/`** — ยังไม่ตรวจเต็ม แต่เจอจุดที่ต้องดูก่อนชิป GUI: `xlsx` ตรึงที่ `^0.18.5` ซึ่งเป็นเวอร์ชันสุดท้ายที่ SheetJS ปล่อยบน npm หลังจากนั้นเขาย้ายการแจกจ่ายและ security fix ไปช่องทางของตัวเอง แปลว่า pin นี้รับ patch ผ่าน npm ไม่ได้อีก — ไม่กระทบ v0.1 เพราะเราไม่ชิป GUI
 
 ## เรื่อง toolchain บนเครื่องนี้
