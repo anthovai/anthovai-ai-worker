@@ -131,6 +131,7 @@ export function ScheduledView({ onOpenRun, onRunNow, initialOpenId, onOpenIntegr
     agent?: string;
     cron?: string;
     permissions?: { tool: string; target: string; access: "read" | "write" }[];
+    workspace?: string;
   }) => {
     setBusy(payload.title);
     try {

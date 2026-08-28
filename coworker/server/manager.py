@@ -4967,10 +4967,32 @@ class SessionManager:
             "runs": [r.to_dict() for r in self.task_store.runs(task_id)],
         }
 
+    # Anthovai: the department jobs read the company's shared data files ("the lead
+    # pipeline", "the content calendar"), which live in ONE folder — a per-task
+    # scratch dir can never satisfy them. "company" is the GUI's name for that
+    # folder: <default_workspace>/workspace, scaffolded on first use so the very
+    # first job created already finds the skeleton the instructions reference.
+    def _resolve_automation_workspace(self, requested: str) -> Optional[str]:
+        requested = (requested or "").strip()
+        if not requested:
+            return None
+        if requested == "company":
+            if not self.default_workspace:
+                return None
+            from ..company_workspace import init_workspace
+
+            root = Path(self.default_workspace) / "workspace"
+            root.mkdir(parents=True, exist_ok=True)
+            init_workspace(root)
+            return str(root.resolve())
+        p = Path(requested).expanduser()
+        return str(p.resolve()) if p.is_dir() else None
+
     def create_automation(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Create an automation directly from the GUI (the "New automation" / template flow).
-        Mirrors the agent-facing `create_scheduled_task` validation, but binds the task to a
-        fresh per-task scratch workspace instead of an origin conversation's folder."""
+        Mirrors the agent-facing `create_scheduled_task` validation. Binds the task to a
+        fresh per-task scratch workspace unless the payload names one — "company" for the
+        shared company-data folder, or an existing directory path."""
         from croniter import croniter
 
         title = (payload.get("title") or "").strip()
@@ -5029,7 +5051,14 @@ class SessionManager:
             # agent tool — only target-bound write grants survive.
             always_allowed_tools=grant_entries(payload.get("permissions")),
         )
-        task.workspace = self._provision_scratch(task.task_session_id)
+        requested_ws = (payload.get("workspace") or "").strip()
+        if requested_ws:
+            resolved = self._resolve_automation_workspace(requested_ws)
+            if resolved is None:
+                return {"ok": False, "error": f"workspace not found: {requested_ws}"}
+            task.workspace = resolved
+        else:
+            task.workspace = self._provision_scratch(task.task_session_id)
         self.task_store.save(task)
         return {"ok": True, "task": task.public()}
 
@@ -5051,6 +5080,13 @@ class SessionManager:
             if not croniter.is_valid(changes["cron"]):
                 return {"ok": False, "error": "invalid cron"}
             task.schedule.cron, task.schedule.kind = changes["cron"], "cron"
+        if (changes.get("workspace") or "").strip():
+            # Rebind an existing job — "company" or an existing directory. Jobs made
+            # before the company workspace existed get pointed at it with one PATCH.
+            resolved = self._resolve_automation_workspace(changes["workspace"])
+            if resolved is None:
+                return {"ok": False, "error": f"workspace not found: {changes['workspace']}"}
+            task.workspace = resolved
         if changes.get("revoke"):
             # Revocation from the task detail page ("Allowed without asking … · Revoke").
             # Human-only, like minting; the agent-facing update tool has no such field.

@@ -2028,6 +2028,9 @@ export async function createAutomation(payload: {
   // §25 standing grants (the creating surface rendered them; submit IS the consent).
   // Only target-bound write entries survive server-side validation.
   permissions?: { tool: string; target: string; access: "read" | "write" }[];
+  // Anthovai: where the job reads/writes. Omitted -> a per-task scratch folder;
+  // "company" -> the shared company-data folder (server scaffolds it on first use).
+  workspace?: string;
 }): Promise<{ ok: boolean; error?: string; task?: Automation }> {
   const res = await fetch(`${httpBase()}/v1/automations`, {
     method: "POST",

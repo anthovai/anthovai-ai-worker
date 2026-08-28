@@ -48,6 +48,9 @@ interface QuickTemplate {
   key: string;
   // Anthovai: which worker runs the job (omitted -> the generic coworker).
   agent?: string;
+  // Anthovai: "company" binds the job to the shared company-data folder (the
+  // department jobs all read it); omitted -> upstream's per-task scratch folder.
+  workspace?: string;
   title: string;
   blurb: string;
   cadence: string; // the card's footer label
@@ -67,6 +70,7 @@ const TEMPLATES: QuickTemplate[] = [
   {
     key: "anv-sales",
     agent: "anthovai-client",
+    workspace: "company",
     title: "Sales: morning lead & follow-up sweep",
     blurb: "New inquiries answered per your FAQ rules, stalled leads flagged with a follow-up.",
     cadence: "Weekdays",
@@ -85,6 +89,7 @@ const TEMPLATES: QuickTemplate[] = [
   {
     key: "anv-closing",
     agent: "anthovai-client",
+    workspace: "company",
     title: "Sales: afternoon deal-closing sweep",
     blurb: "Deals at proposal stage nudged toward a decision; quotes drafted, stalls flagged.",
     cadence: "Weekdays",
@@ -104,6 +109,7 @@ const TEMPLATES: QuickTemplate[] = [
   {
     key: "anv-comms",
     agent: "anthovai-client",
+    workspace: "company",
     title: "Client: communication & follow-up sweep",
     blurb: "Unanswered client threads drafted; promises and due dates tracked.",
     cadence: "Weekdays",
@@ -121,6 +127,7 @@ const TEMPLATES: QuickTemplate[] = [
   {
     key: "anv-admin",
     agent: "anthovai-operations",
+    workspace: "company",
     title: "Admin: daily operations brief",
     blurb: "What arrived, what's overdue, what needs a decision — before the day starts.",
     cadence: "Weekdays",
@@ -135,6 +142,7 @@ const TEMPLATES: QuickTemplate[] = [
   {
     key: "anv-marketing",
     agent: "anthovai-marketing",
+    workspace: "company",
     title: "Marketing: weekly content plan",
     blurb: "Next week's posts drafted per channel; empty calendar slots flagged.",
     cadence: "Weekly",
@@ -153,6 +161,7 @@ const TEMPLATES: QuickTemplate[] = [
   {
     key: "anv-hr",
     agent: "anthovai-hr",
+    workspace: "company",
     title: "HR: applicant screening sweep",
     blurb: "New applications screened against the role's real requirements, with evidence.",
     cadence: "Weekdays",
@@ -169,6 +178,7 @@ const TEMPLATES: QuickTemplate[] = [
   {
     key: "anv-support",
     agent: "anthovai-support",
+    workspace: "company",
     title: "Support: bug report triage",
     blurb: "Every report taken to severity, diagnosis, and a proposed fix.",
     cadence: "Weekdays",
@@ -188,6 +198,7 @@ const TEMPLATES: QuickTemplate[] = [
   {
     key: "anv-finance",
     agent: "anthovai-finance",
+    workspace: "company",
     title: "Finance: receivables & deadline check",
     blurb: "Overdue invoices flagged with drafted reminders; Thai filing deadlines surfaced.",
     cadence: "Weekly",
@@ -203,6 +214,7 @@ const TEMPLATES: QuickTemplate[] = [
   {
     key: "anv-strategy",
     agent: "anthovai-strategy",
+    workspace: "company",
     title: "Strategy: Friday pipeline & capacity report",
     blurb: "The week's numbers, the one decision to make next week, and its risk.",
     cadence: "Weekly",
@@ -323,6 +335,7 @@ export function AutomationQuickstart({
     agent?: string;
     cron?: string;
     permissions?: { tool: string; target: string; access: "read" | "write" }[];
+    workspace?: string;
   }) => void;
   // Anthovai: cards whose job already exists (matched by title, the same key
   // setup_automations.py uses) render as Installed instead of creating twins.
@@ -454,6 +467,7 @@ export function AutomationQuickstart({
       title: picked.title,
       instructions: picked.instructions({ repo, channel, deliver }),
       agent: picked.agent,
+      workspace: picked.workspace,
       cron: cronFor(day, time),
       permissions:
         picked.consent && consent && channel
